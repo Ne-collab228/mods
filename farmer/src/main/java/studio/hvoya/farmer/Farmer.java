@@ -30,6 +30,10 @@ import net.minecraft.world.phys.Vec3;
 public class Farmer {
     private static final int ACTION_DELAY = 2;
     private static final int RETRY_DELAY = 10;
+    /** После сбора сажаем почти сразу. */
+    private static final int REPLANT_DELAY = 3;
+    /** Сколько тиков без дела рядом, прежде чем идти дальше: дольше, чем REPLANT_DELAY, чтобы успеть посадить. */
+    private static final int WALK_AFTER = 5;
     private static final List<Item> FARMLAND_SEEDS =
             List.of(Items.WHEAT_SEEDS, Items.CARROT, Items.POTATO, Items.BEETROOT_SEEDS);
 
@@ -44,7 +48,14 @@ public class Farmer {
     private long ticks;
     private long nextAction;
     private boolean enabled;
-    private boolean boneMeal = true;
+    private final FarmerConfig config;
+    private String worldId;
+    private final Walker walker = new Walker();
+    private long idleSince = -1;
+
+    public Farmer(FarmerConfig config) {
+        this.config = config;
+    }
 
     public boolean isEnabled() {
         return enabled;
@@ -52,15 +63,15 @@ public class Farmer {
 
     public void setEnabled(Minecraft client, boolean value) {
         enabled = value;
-        if (!value) stopBreaking(client);
+        if (!value) {
+            stopBreaking(client);
+            walker.stop(client);
+        }
+        idleSince = -1;
     }
 
-    public boolean usesBoneMeal() {
-        return boneMeal;
-    }
-
-    public void setBoneMeal(boolean value) {
-        boneMeal = value;
+    public FarmerConfig config() {
+        return config;
     }
 
     /** Пока ломается тыква или арбуз, игра не должна сбрасывать прогресс (см. MinecraftMixin). */
@@ -74,6 +85,7 @@ public class Farmer {
         level = null;
         remembered.clear();
         retryAt.clear();
+        idleSince = -1;
     }
 
     public void tick(Minecraft client) {
@@ -91,9 +103,12 @@ public class Farmer {
         if (client.screen != null || !player.isAlive() || player.isSpectator() || player.isUsingItem()
                 || client.options.keyAttack.isDown() || client.options.keyUse.isDown()) {
             stopBreaking(client);
+            walker.stop(client);
             return;
         }
         if (breaking != null) {
+            walker.stop(client);
+            idleSince = -1;
             if (isRipe(breaking) && player.isWithinBlockInteractionRange(breaking, 0)) {
                 gameMode.continueDestroyBlock(breaking, Direction.UP);
                 player.swing(InteractionHand.MAIN_HAND);
@@ -101,12 +116,22 @@ public class Farmer {
             }
             stopBreaking(client);
         }
+        worldId = FarmerConfig.worldId(client);
+        walk(client);
         if (ticks < nextAction) return;
 
         Task task = findTask(player);
-        if (task == null) return;
+        if (task == null) {
+            if (idleSince < 0) idleSince = ticks;
+            return;
+        }
+        idleSince = -1;
         nextAction = ticks + ACTION_DELAY;
-        retryAt.put(task.pos, ticks + (task.kind == Kind.FERTILIZE ? ACTION_DELAY * 2 : RETRY_DELAY));
+        retryAt.put(task.pos, ticks + switch (task.kind) {
+            case HARVEST -> REPLANT_DELAY;
+            case PLANT -> RETRY_DELAY;
+            case FERTILIZE -> ACTION_DELAY * 2;
+        });
 
         switch (task.kind) {
             case HARVEST -> {
@@ -123,6 +148,24 @@ public class Farmer {
         }
     }
 
+    /** Трогаемся, когда рядом всё сделано; начатый переход доводим до конца, работая на ходу. */
+    private void walk(Minecraft client) {
+        var keys = client.options;
+        boolean steering = keys.keyDown.isDown() || keys.keyLeft.isDown() || keys.keyRight.isDown()
+                || keys.keyJump.isDown() || keys.keyShift.isDown();
+        boolean done = idleSince >= 0 && ticks - idleSince >= WALK_AFTER;
+        if (!config.walk || steering || !walker.moving() && !done) {
+            walker.stop(client);
+            return;
+        }
+        walker.tick(client, config.zones, pos -> {
+            remember(pos);
+            if (retryAt.getOrDefault(pos, 0L) > ticks) return false;
+            Task task = taskAt(client.player, pos, false);
+            return task != null;
+        });
+    }
+
     private void stopBreaking(Minecraft client) {
         if (breaking != null && client.gameMode != null) client.gameMode.stopDestroyBlock();
         breaking = null;
@@ -131,7 +174,7 @@ public class Farmer {
     private Task findTask(LocalPlayer player) {
         BlockPos center = BlockPos.containing(player.getEyePosition());
         int radius = (int) Math.ceil(player.blockInteractionRange());
-        boolean hasBoneMeal = boneMeal && has(player, Items.BONE_MEAL);
+        boolean hasBoneMeal = config.boneMeal && has(player, Items.BONE_MEAL);
         Task best = null;
         double bestDistance = 0;
         for (BlockPos cursor : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius),
@@ -153,12 +196,20 @@ public class Farmer {
     }
 
     private Task taskAt(LocalPlayer player, BlockPos pos, boolean hasBoneMeal) {
-        if (isRipe(pos)) return new Task(Kind.HARVEST, pos, null);
+        Zone zone = config.zoneAt(worldId, pos);
+        if (zone == null && config.onlyZones) return null;
+        if (isRipe(pos)) return config.harvest ? new Task(Kind.HARVEST, pos, null) : null;
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof CropBlock) {
+        if (state.getBlock() instanceof CropBlock
+                || state.getBlock() instanceof StemBlock && state.getValue(StemBlock.AGE) < StemBlock.MAX_AGE) {
             return hasBoneMeal ? new Task(Kind.FERTILIZE, pos, Items.BONE_MEAL) : null;
         }
-        if (!state.isAir()) return null;
+        if (!config.plant || !state.isAir()) return null;
+        if (zone != null) {
+            Scheme scheme = config.scheme(zone.scheme());
+            return scheme == null ? null : planByScheme(player, pos, zone.plantAt(scheme, pos));
+        }
+
         BlockState ground = level.getBlockState(pos.below());
         boolean soulSand = ground.is(Blocks.SOUL_SAND);
         if (!soulSand && !ground.is(Blocks.FARMLAND)) return null;
@@ -175,6 +226,15 @@ public class Farmer {
         if (nextToStem(pos)) return null;
         Item seed = firstAvailable(player, FARMLAND_SEEDS);
         return seed != null ? new Task(Kind.PLANT, pos, seed) : null;
+    }
+
+    /** В зоне сажаем только то, что нарисовано в схеме, и только туда, где оно выживет. */
+    private Task planByScheme(LocalPlayer player, BlockPos pos, Plant plant) {
+        if (plant == Plant.EMPTY || !has(player, plant.item)) return null;
+        // На тростник тростник тоже «ставится», но это уже его рост, а не посадка.
+        if (level.getBlockState(pos.below()).is(Blocks.SUGAR_CANE)) return null;
+        if (!plant.block.defaultBlockState().canSurvive(level, pos)) return null;
+        return new Task(Kind.PLANT, pos, plant.item);
     }
 
     /** Запоминает, что где растёт, чтобы после сбора посадить то же самое. */

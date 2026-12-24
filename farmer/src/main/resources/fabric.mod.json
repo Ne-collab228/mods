@@ -9,12 +9,18 @@
   "license": "MIT",
   "icon": "assets/hvoya_farmer/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["studio.hvoya.farmer.FarmerClient"] },
+  "entrypoints": {
+    "client": ["studio.hvoya.farmer.FarmerClient"],
+    "modmenu": ["studio.hvoya.farmer.ModMenuEntry"]
+  },
   "mixins": ["hvoya_farmer.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "1.21.11",
     "java": ">=21",
     "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }

@@ -7,6 +7,8 @@ base.archivesName = 'hvoya-farmer'
 
 repositories {
     mavenCentral()
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+    maven { url = 'https://maven.nucleoid.xyz/' }
 }
 
 dependencies {
@@ -14,6 +16,9 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Mod Menu не обязателен: нужен, чтобы собрать кнопку настроек и проверить её в тесте.
+    modCompileOnly "com.terraformersmc:modmenu:${modmenu_version}"
+    modLocalRuntime "com.terraformersmc:modmenu:${modmenu_version}"
 }
 
 // Тест в настоящем клиенте: ./gradlew runClientGameTest
