@@ -1,8 +1,39 @@
-# Моды Hvoya Studio
+<p align="center">
+  <img src="screenshots/studio.png" width="96" alt="Hvoya Studio">
+</p>
 
-Моды для Minecraft от нашей студии. Ставятся из [Hvoya Launcher](https://github.com/Ne-collab228/HvoyaLauncher) (кнопка «Моды Hvoya») или вручную: положите jar из [`jars/`](jars/) и [Fabric API](https://modrinth.com/mod/fabric-api) в папку `mods`.
+<h1 align="center">Моды Hvoya Studio</h1>
 
-## Hvoya Farmer (Fabric, 1.21.11)
+<p align="center">
+  Моды для Minecraft от нашей студии. Ставятся в один клик из Hvoya Launcher или вручную.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Ne-collab228/HvoyaLauncher/releases/latest"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-Hvoya%20Launcher-3ddc84?style=for-the-badge&logo=windows&logoColor=white" alt="Скачать Hvoya Launcher"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Minecraft-1.21.11-3ddc84" alt="Minecraft 1.21.11">
+  <img src="https://img.shields.io/badge/%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-Fabric-555" alt="Загрузчик Fabric">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-555" alt="Лицензия MIT"></a>
+</p>
+
+| | |
+| :---: | :---: |
+| 🖱️ **Установка в один клик**<br>Fabric API лаунчер ставит сам | 🔄 **Обновления**<br>Новая версия мода ставится той же кнопкой |
+| 🖥️ **Только клиент**<br>На сервер ничего ставить не нужно | 📖 **Открытый код**<br>Любую строку можно проверить прямо здесь |
+
+<p align="center">
+  <img src="screenshots/launcher-mods.png" alt="Окно «Моды Hvoya» в лаунчере">
+</p>
+
+## Моды
+
+| Мод | Что делает | Версия | Minecraft | Скачать |
+| --- | --- | :---: | :---: | :---: |
+| <img src="farmer/src/main/resources/assets/hvoya_farmer/icon.png" width="24" alt=""> **[Hvoya Farmer](#hvoya-farmer)** | Собирает урожай, сажает заново и удобряет | 1.0.0 | 1.21.11 (Fabric) | [jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.0.0%2B1.21.11.jar) |
+
+## Hvoya Farmer
 
 Клиентский мод: пока вы стоите или идёте по ферме, он обслуживает всё в пределах досягаемости руки.
 
@@ -20,11 +51,31 @@
 
 Чего мод не делает: не ходит сам и не подбирает вещи издалека. Чтобы собрать весь урожай, пройдитесь по полю. Грядки мотыгой тоже не вспахивает.
 
+> [!WARNING]
 > На многих серверах автоматизация запрещена и за неё банят. Проверьте правила сервера.
 
-## Сборка и тест
+## Установка
 
-Нужен JDK 21.
+<details>
+<summary><b>Через Hvoya Launcher</b></summary>
+
+1. Откройте [Hvoya Launcher](https://github.com/Ne-collab228/HvoyaLauncher) версии 2.4 или новее.
+2. Нажмите **«Моды Hvoya»** на верхней панели.
+3. Выберите, куда ставить: в свою сборку или в новую под мод.
+4. Нажмите кнопку установки и запустите игру.
+</details>
+
+<details>
+<summary><b>Вручную</b>: в любом лаунчере</summary>
+
+1. Установите [Fabric Loader](https://fabricmc.net/use/) для Minecraft 1.21.11.
+2. Положите в папку `mods` jar мода из [`jars/`](jars/) и [Fabric API](https://modrinth.com/mod/fabric-api).
+3. Запустите игру с профилем Fabric.
+</details>
+
+## Для разработчиков
+
+Java + [Fabric](https://fabricmc.net/). Нужен JDK 21. Лицензия: [MIT](LICENSE).
 
 ```sh
 cd farmer
@@ -32,10 +83,15 @@ cd farmer
 ./gradlew runClientGameTest    # запускает настоящую игру и проверяет мод на тестовой ферме
 ```
 
-## Как выпустить новую версию
+<details>
+<summary><b>Как выпустить новую версию</b></summary>
 
 1. Поднять `mod_version` в `farmer/gradle.properties`, собрать и проверить.
 2. Положить jar в `jars/`.
 3. Добавить версию **первой** в списке `versions` в `catalog.json`: `version`, `minecraft`, `loader`, `file`, `sha1`.
+4. Обновить таблицу модов в этом README.
 
-Лаунчер читает `catalog.json` из ветки `main`. Репозиторий должен быть публичным.
+Лаунчер читает `catalog.json` из ветки `main`. Репозиторий должен оставаться публичным.
+</details>
+
+<sub>Hvoya Studio не связана с Mojang AB или Microsoft. Minecraft — торговая марка Mojang AB.</sub>
