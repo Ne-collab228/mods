@@ -5,7 +5,7 @@
       "id": "hvoya_farmer",
       "name": "Hvoya Farmer",
       "description": "Собирает спелый урожай вокруг вас, сажает заново и удобряет костной мукой.",
-      "howto": "В игре: V — включить или выключить, B — костная мука. На многих серверах такие моды запрещены.",
+      "howto": "В игре: V — включить, H — настройки, N — угол зоны, B — костная мука. Версия beta: сделайте копию мира. На многих серверах такие моды запрещены.",
       "icon": "farmer/src/main/resources/assets/hvoya_farmer/icon.png",
       "requires": [
         {
@@ -15,6 +15,15 @@
         }
       ],
       "versions": [
+        {
+          "version": "1.1.0-beta",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-farmer-1.1.0-beta+1.21.11.jar",
+          "sha1": "cd557239314943e87e667cad9c66a66b71d7f26b"
+        },
         {
           "version": "1.0.0",
           "minecraft": [
