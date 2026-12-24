@@ -1,0 +1,30 @@
+{
+  "studio": "Hvoya Studio",
+  "mods": [
+    {
+      "id": "hvoya_farmer",
+      "name": "Hvoya Farmer",
+      "description": "Собирает спелый урожай вокруг вас, сажает заново и удобряет костной мукой.",
+      "howto": "В игре: V — включить или выключить, B — костная мука. На многих серверах такие моды запрещены.",
+      "icon": "farmer/src/main/resources/assets/hvoya_farmer/icon.png",
+      "requires": [
+        {
+          "project": "P7dR8mSH",
+          "modId": "fabric-api",
+          "name": "Fabric API"
+        }
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-farmer-1.0.0+1.21.11.jar",
+          "sha1": "903904dbb03560b6967895b204018d9f0444a307"
+        }
+      ]
+    }
+  ]
+}

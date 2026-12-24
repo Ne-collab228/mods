@@ -1,0 +1,9 @@
+{
+  "key.category.hvoya_farmer.main": "Hvoya Farmer",
+  "key.hvoya_farmer.toggle": "Farmer: on/off",
+  "key.hvoya_farmer.bone_meal": "Farmer: bone meal on/off",
+  "message.hvoya_farmer.on": "Farmer enabled",
+  "message.hvoya_farmer.off": "Farmer disabled",
+  "message.hvoya_farmer.bone_meal_on": "Bone meal: in use",
+  "message.hvoya_farmer.bone_meal_off": "Bone meal: not used"
+}

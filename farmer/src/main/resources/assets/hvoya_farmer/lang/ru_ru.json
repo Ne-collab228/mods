@@ -1,0 +1,9 @@
+{
+  "key.category.hvoya_farmer.main": "Hvoya Farmer",
+  "key.hvoya_farmer.toggle": "Фермер: вкл/выкл",
+  "key.hvoya_farmer.bone_meal": "Фермер: костная мука вкл/выкл",
+  "message.hvoya_farmer.on": "Фермер включён",
+  "message.hvoya_farmer.off": "Фермер выключен",
+  "message.hvoya_farmer.bone_meal_on": "Костная мука: используется",
+  "message.hvoya_farmer.bone_meal_off": "Костная мука: не используется"
+}
