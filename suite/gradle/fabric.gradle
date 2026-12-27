@@ -1,0 +1,13 @@
+// С 26.1 игра не обфусцирована, и переименовывать классы не нужно.
+ext.remap = target.mc.startsWith('1.')
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+repositories {
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${target.mc}"
+    if (remap) mappings loom.officialMojangMappings()
+    add(remap ? 'modImplementation' : 'implementation', "net.fabricmc:fabric-loader:${loader_version}")
+    add(remap ? 'modImplementation' : 'implementation', "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}")
+}

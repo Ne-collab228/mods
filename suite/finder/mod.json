@@ -1,0 +1,9 @@
+{
+  "id": "hvoya_finder",
+  "name": "Hvoya Finder",
+  "main": "studio.hvoya.finder.FinderMod",
+  "version": "1.0.0",
+  "descriptionRu": "Запоминает, что лежит в открытых вами сундуках, и подсвечивает нужный по поиску.",
+  "descriptionEn": "Remembers what is in the chests you opened and highlights the right one when you search.",
+  "mixins": ["hvoya_finder.mixins.json"]
+}

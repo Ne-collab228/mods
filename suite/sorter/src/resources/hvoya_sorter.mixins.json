@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "studio.hvoya.sorter.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["GameModeMixin", "ChatScreenMixin", "ConnectionMixin"],
+  "injectors": {"defaultRequire": 1}
+}

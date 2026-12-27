@@ -1,0 +1,23 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'hvoya-suite'
+
+// Одна цель — одна версия игры и один загрузчик: «1.21.1-fabric».
+// -Ptarget=1.21.1-fabric,26.2-neoforge собирает только указанные: остальные даже не настраиваются.
+def only = providers.gradleProperty('target').orNull?.split(',')*.trim()
+new groovy.json.JsonSlurper().parse(file('targets.json')).each { t ->
+    ['fabric', t.forge ? 'forge' : 'neoforge'].each { loader ->
+        String name = "${t.mc}-${loader}"
+        if (only && !(name in only)) return
+        include name
+        def dir = file("build/targets/$name")
+        dir.mkdirs()
+        project(":$name").projectDir = dir
+    }
+}

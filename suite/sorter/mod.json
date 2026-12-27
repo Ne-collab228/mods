@@ -1,0 +1,9 @@
+{
+  "id": "hvoya_sorter",
+  "name": "Hvoya Sorter",
+  "main": "studio.hvoya.sorter.SorterMod",
+  "version": "1.0.0",
+  "descriptionRu": "Сортирует инвентарь и сундуки одной клавишей и докладывает в сундук то, что в нём уже лежит.",
+  "descriptionEn": "Sorts your inventory and chests with one key and tops up chests with items they already hold.",
+  "mixins": ["hvoya_sorter.mixins.json"]
+}

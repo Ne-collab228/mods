@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "studio.hvoya.hud.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["BlockItemMixin", "MultiPlayerGameModeMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

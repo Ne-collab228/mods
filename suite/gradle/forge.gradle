@@ -1,0 +1,4 @@
+// NeoForge для 1.20.1 — это ещё Forge: те же пакеты и те же имена. Jar подходит и обычному Forge.
+apply plugin: 'java-library'
+apply plugin: 'net.neoforged.moddev.legacyforge'
+legacyForge { enable { neoForgeVersion = target.forge } }

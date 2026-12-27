@@ -1,0 +1,10 @@
+{
+  "id": "hvoya_farmer",
+  "name": "Hvoya Farmer",
+  "main": "studio.hvoya.farmer.FarmerMod",
+  "version": "1.2.0-beta",
+  "maxMinecraft": "1.21.11",
+  "descriptionRu": "Собирает спелый урожай, сажает заново и удобряет костной мукой.",
+  "descriptionEn": "Harvests, replants and bone-meals crops around you.",
+  "mixins": ["hvoya_farmer.mixins.json"]
+}

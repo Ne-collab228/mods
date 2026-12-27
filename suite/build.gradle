@@ -1,0 +1,17 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+}
+
+def targets = new JsonSlurper().parse(file('targets.json')).collectEntries { [it.mc, it] }
+subprojects {
+    def cut = name.lastIndexOf('-')
+    ext.target = targets[name.substring(0, cut)]
+    ext.loader = name.substring(cut + 1)
+    // Скрипты из apply from не видят классы плагинов, поэтому класс задачи передаётся отсюда.
+    ext.remapJarType = net.fabricmc.loom.task.RemapJarTask
+    apply from: rootProject.file("gradle/${loader}.gradle")
+    apply from: rootProject.file('gradle/mods.gradle')
+}

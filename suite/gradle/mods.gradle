@@ -1,0 +1,209 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import studio.hvoya.build.Preprocess
+
+// Каждый мод — свой набор исходников и свой jar. Общий код (core) копируется в каждый мод
+// под его собственный пакет: иначе NeoForge не загрузит два мода с одинаковыми пакетами.
+def isFabric = loader == 'fabric'
+def modNames = ['sorter', 'hud', 'finder', 'farmer', 'selftest'].findAll { rootProject.file("$it/mod.json").exists() }
+// Необязательное поле maxMinecraft в mod.json: для более новых версий мод не собирается.
+def newer = { String a, String b ->
+    def x = a.tokenize('.')*.toInteger(), y = b.tokenize('.')*.toInteger()
+    for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
+        int order = (i < x.size() ? x[i] : 0) <=> (i < y.size() ? y[i] : 0)
+        if (order != 0) return order > 0
+    }
+    return false
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(target.java)
+
+// С 26.3 игра не везёт GLFW, а моды называют клавиши его константами: они подставляются при компиляции.
+if (!target.mc.startsWith('1.') && !(target.mc.startsWith('26.1') || target.mc == '26.2')) {
+    dependencies { compileOnly 'org.lwjgl:lwjgl-glfw:3.4.1' }
+}
+
+sourceSets { stubs }
+sourceSets.stubs.java.srcDirs = [rootProject.file('core/src/stubs')]
+sourceSets.stubs.compileClasspath = sourceSets.main.compileClasspath
+
+modNames.each { mod ->
+    def info = new JsonSlurper().parse(rootProject.file("$mod/mod.json"))
+    if (info.maxMinecraft && newer(target.mc, info.maxMinecraft)) {
+        // Задача есть, но пустая: иначе «./gradlew hud» по всем версиям упал бы.
+        tasks.register(mod)
+        return
+    }
+    def cap = mod.capitalize()
+    def words = [
+            'studio.hvoya.core': "studio.hvoya.${mod}.core".toString(),
+            '__MOD_ID__'       : info.id,
+            '__MOD_NAME__'     : info.name,
+            '__MOD_MAIN__'     : info.main,
+            '__CORE__'         : "hvoya_${mod}_core".toString(),
+            // С 26.1 класс рисования называется иначе, а в остальном это тот же GuiGraphics.
+            '__GRAPHICS__'     : target.mc.startsWith('1.') ? 'GuiGraphics' : 'GuiGraphicsExtractor',
+    ]
+    def genJava = tasks.register("java$cap", Preprocess) {
+        sources.from(rootProject.file('core/src/java'), rootProject.file("$mod/src/java"))
+    }
+    def genResources = tasks.register("res$cap", Preprocess) {
+        sources.from(rootProject.file('core/src/resources'), rootProject.file("$mod/src/resources"))
+    }
+    [genJava, genResources].each { it.configure {
+        minecraft = target.mc
+        loader = project.loader
+        replacements = words
+        output = layout.buildDirectory.dir("generated/$name")
+    } }
+
+    def version = "${info.version}+${target.mc}".toString()
+    def mixins = ["hvoya_${mod}_core.mixins.json".toString()] + (info.mixins ?: [])
+    def meta = tasks.register("meta$cap") {
+        def dir = layout.buildDirectory.dir("generated/meta$cap")
+        inputs.property 'info', JsonOutput.toJson([info, target, version])
+        outputs.dir dir
+        doLast {
+            def out = dir.get().asFile
+            out.deleteDir()
+            if (isFabric) {
+                out.mkdirs()
+                new File(out, 'fabric.mod.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson([
+                        schemaVersion: 1, id: info.id, version: version, name: info.name,
+                        description  : "${info.descriptionRu} ${info.descriptionEn}".toString(),
+                        authors      : ['Hvoya Studio'],
+                        contact      : [sources: 'https://github.com/Ne-collab228/mods'],
+                        license      : 'MIT', icon: "assets/${info.id}/icon.png".toString(), environment: 'client',
+                        entrypoints  : [client : ["studio.hvoya.${mod}.core.FabricEntry".toString()],
+                                        modmenu: ["studio.hvoya.${mod}.core.ModMenuEntry".toString()]],
+                        mixins       : mixins,
+                        depends      : [fabricloader: '>=0.15.0', minecraft: target.minecraft,
+                                        java: ">=${target.java}".toString(), 'fabric-api': '*'],
+                        suggests     : [modmenu: '*'],
+                ])), 'UTF-8')
+            } else {
+                boolean old = loader == 'forge'
+                def range = "[${target.minecraft[0]},${target.minecraft[-1]}]"
+                def toml = """\
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/Ne-collab228/mods/issues"
+
+[[mods]]
+modId = "${info.id}"
+version = "${version}"
+displayName = "${info.name}"
+authors = "Hvoya Studio"
+displayURL = "https://github.com/Ne-collab228/mods"
+logoFile = "assets/${info.id}/icon.png"
+description = '''${info.descriptionRu}
+${info.descriptionEn}'''
+"""
+                if (!old) mixins.each { toml += "\n[[mixins]]\nconfig = \"$it\"\n" }
+                [[old ? 'forge' : 'neoforge', '[1,)'], ['minecraft', range]].each { dep ->
+                    toml += "\n[[dependencies.${info.id}]]\nmodId = \"${dep[0]}\"\n" +
+                            (old ? 'mandatory = true\n' : 'type = "required"\n') +
+                            "versionRange = \"${dep[1]}\"\nordering = \"NONE\"\nside = \"CLIENT\"\n"
+                }
+                def metaInf = new File(out, 'META-INF')
+                metaInf.mkdirs()
+                // До 1.20.5 файл назывался mods.toml.
+                new File(metaInf, target.mc.startsWith('1.20') && target.mc != '1.20.6' ? 'mods.toml' : 'neoforge.mods.toml')
+                        .setText(toml, 'UTF-8')
+            }
+        }
+    }
+
+    def set = sourceSets.create(mod) {
+        java.srcDirs = [genJava]
+        resources.srcDirs = [genResources, meta]
+        compileClasspath = sourceSets.main.compileClasspath + sourceSets.stubs.output
+    }
+    // NeoForge 1.20.1 ищет классы игры по именам SRG: миксинам нужна таблица соответствий (refmap).
+    // legacyForge.mixin.add смешал бы таблицы всех модов, поэтому процессор настраивается здесь.
+    def refmap = layout.buildDirectory.file("mixin/$mod/hvoya_${mod}.refmap.json")
+    def mappings = layout.buildDirectory.file("mixin/$mod/mappings.tsrg")
+    if (loader == 'forge') {
+        dependencies.add(set.annotationProcessorConfigurationName, 'org.spongepowered:mixin:0.8.5:processor')
+        def srg = layout.buildDirectory.file('moddev/artifacts/namedToIntermediate.tsrg')
+        tasks.named(set.compileJavaTaskName, JavaCompile) {
+            outputs.files refmap, mappings
+            // Без записи в refmap игра упадёт при запуске, поэтому предупреждение процессора — ошибка сборки.
+            def unmapped = []
+            def listener = { CharSequence text ->
+                if (text.toString().contains('Unable to locate obfuscation mapping')) unmapped << text.toString()
+            } as StandardOutputListener
+            logging.addStandardOutputListener(listener)
+            logging.addStandardErrorListener(listener)
+            doLast {
+                if (unmapped) throw new GradleException("миксин без имени SRG:\n" + unmapped.join(''))
+            }
+            doFirst {
+                options.compilerArgs.addAll([
+                        "-AreobfTsrgFile=${srg.get().asFile}", "-AoutRefMapFile=${refmap.get().asFile}",
+                        "-AoutTsrgFile=${mappings.get().asFile}", '-AmappingTypes=tsrg',
+                        '-ApluginVersion=0.7', '-AdefaultObfuscationEnv=searge'].collect { it.toString() })
+            }
+        }
+        genResources.configure {
+            doLast {
+                mixins.each { name ->
+                    def file = output.get().file(name).asFile
+                    def config = new JsonSlurper().parse(file, 'UTF-8')
+                    config.refmap = "hvoya_${mod}.refmap.json".toString()
+                    file.setText(JsonOutput.prettyPrint(JsonOutput.toJson(config)), 'UTF-8')
+                }
+            }
+        }
+    }
+
+    boolean needsRemap = (isFabric && remap) || loader == 'forge'
+    def jarTask = tasks.register("jar$cap", Jar) {
+        from set.output
+        from rootProject.file('../LICENSE')
+        if (loader == 'forge') from tasks.named(set.compileJavaTaskName).map { refmap.get().asFile }
+        archiveFileName = "hvoya-$mod-${version}-${isFabric ? 'fabric' : 'neoforge'}.jar"
+        destinationDirectory = needsRemap ? layout.buildDirectory.dir('dev') : rootProject.layout.buildDirectory.dir("jars/$mod")
+        if (loader == 'forge') manifest.attributes 'MixinConfigs': mixins.join(',')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    if (isFabric && remap) {
+        jarTask = tasks.register("remapJar$cap", remapJarType) {
+            inputFile = tasks.named("jar$cap", Jar).flatMap { it.archiveFile }
+            classpath.from sourceSets.main.compileClasspath
+            archiveFileName = "hvoya-$mod-${version}-fabric.jar"
+            destinationDirectory = rootProject.layout.buildDirectory.dir("jars/$mod")
+        }
+    } else if (loader == 'forge') {
+        // reobfuscate добавляет jar в варианты набора исходников, а у обычного набора их нет.
+        ['ApiElements', 'RuntimeElements'].each { configurations.maybeCreate(set.name + it).canBeResolved = false }
+        jarTask = obfuscation.reobfuscate(tasks.named("jar$cap", Jar), set) {
+            archiveFileName = "hvoya-$mod-${version}-neoforge.jar"
+            destinationDirectory = rootProject.layout.buildDirectory.dir("jars/$mod")
+        }
+        jarTask.configure {
+            remapOperation.mappings.from(tasks.named(set.compileJavaTaskName).map { mappings.get().asFile })
+        }
+    }
+    // ./gradlew sorter — все версии мода; с -Ptarget=... — только нужные.
+    tasks.register(mod) { dependsOn jarTask }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = target.java
+    options.compilerArgs += ['-Xlint:-options', '-Xmaxerrs', '300']
+}
+
+// Все классы игры под именами Mojang: список для tools/api.sh.
+tasks.register('printClasspath') {
+    def files = sourceSets.main.compileClasspath
+    dependsOn files
+    doLast {
+        def dest = rootProject.file("build/classpath/${project.name}.txt")
+        dest.parentFile.mkdirs()
+        dest.text = files.files.join('\n')
+    }
+}

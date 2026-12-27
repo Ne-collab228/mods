@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "studio.hvoya.selftest.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["KeyboardInvoker", "MouseInvoker", "TextSpyMixin", "EditBoxSpyMixin"],
+  "injectors": {"defaultRequire": 1}
+}

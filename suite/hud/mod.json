@@ -1,0 +1,10 @@
+{
+  "id": "hvoya_hud",
+  "name": "Hvoya HUD",
+  "main": "studio.hvoya.hud.HudMod",
+  "version": "1.0.0",
+  "maxMinecraft": "1.21.11",
+  "descriptionRu": "Координаты, прочность инструментов, время до рассвета и урожай за час на экране.",
+  "descriptionEn": "Coordinates, tool durability, time until dawn and harvest per hour on screen.",
+  "mixins": ["hvoya_hud.mixins.json"]
+}
