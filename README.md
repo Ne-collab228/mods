@@ -81,7 +81,7 @@
 
 Та же 1.1.0-beta, собранная под NeoForge: те же клавиши, меню, зоны и схемы. Fabric API и Mod Menu не нужны, настройки открываются клавишей **H** или из списка модов.
 
-**Зависимости:** Minecraft 1.21.1, NeoForge 21.1 или новее (проверено на 21.1.269). Ставится вручную: [скачайте jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.1-neoforge.jar) и положите в папку `mods`. В окне «Моды Hvoya» этой версии пока нет.
+**Зависимости:** Minecraft 1.21.1, NeoForge 21.1 или новее (проверено на 21.1.269). Ставится из окна «Моды Hvoya» (карточка «Hvoya Farmer для NeoForge») или вручную: [скачайте jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.1-neoforge.jar) и положите в папку `mods`.
 
 ## Установка
 

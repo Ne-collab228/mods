@@ -34,6 +34,25 @@
           "sha1": "903904dbb03560b6967895b204018d9f0444a307"
         }
       ]
+    },
+    {
+      "id": "hvoya_farmer_neoforge",
+      "name": "Hvoya Farmer для NeoForge",
+      "description": "Собирает спелый урожай вокруг вас, сажает заново и удобряет костной мукой.",
+      "howto": "В игре: V — включить, H — настройки, N — угол зоны, B — костная мука. Версия beta: сделайте копию мира. На многих серверах такие моды запрещены.",
+      "icon": "farmer/src/main/resources/assets/hvoya_farmer/icon.png",
+      "requires": [],
+      "versions": [
+        {
+          "version": "1.1.0-beta",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-farmer-1.1.0-beta+1.21.1-neoforge.jar",
+          "sha1": "ed29d053b244feedb8ce3aecd45c6b9948f6ca23"
+        }
+      ]
     }
   ]
 }
