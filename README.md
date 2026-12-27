@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Minecraft-1.21.11-3ddc84" alt="Minecraft 1.21.11">
-  <img src="https://img.shields.io/badge/%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-Fabric-555" alt="Загрузчик Fabric">
+  <img src="https://img.shields.io/badge/Minecraft-1.21.11%20%7C%201.21.1-3ddc84" alt="Minecraft 1.21.11 и 1.21.1">
+  <img src="https://img.shields.io/badge/%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-Fabric%20%7C%20NeoForge-555" alt="Загрузчики Fabric и NeoForge">
   <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-555" alt="Лицензия MIT"></a>
 </p>
 
@@ -32,6 +32,7 @@
 | Мод | Что делает | Версия | Minecraft | Скачать |
 | --- | --- | :---: | :---: | :---: |
 | <img src="farmer/src/main/resources/assets/hvoya_farmer/icon.png" width="24" alt=""> **[Hvoya Farmer](#hvoya-farmer)** | Собирает урожай, сажает заново и удобряет | 1.0.0<br>1.1.0-beta | 1.21.11 (Fabric) | [jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.0.0%2B1.21.11.jar)<br>[beta](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.11.jar) |
+| ↳ **[для NeoForge](#neoforge-1211)** | То же, что 1.1.0-beta | 1.1.0-beta | 1.21.1 (NeoForge) | [beta](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.1-neoforge.jar) |
 
 ## Hvoya Farmer
 
@@ -76,6 +77,12 @@
 
 **Зависимости:** Minecraft 1.21.11, Fabric Loader 0.18.0 или новее, [Fabric API](https://modrinth.com/mod/fabric-api). По желанию [Mod Menu](https://modrinth.com/mod/modmenu).
 
+### NeoForge 1.21.1
+
+Та же 1.1.0-beta, собранная под NeoForge: те же клавиши, меню, зоны и схемы. Fabric API и Mod Menu не нужны, настройки открываются клавишей **H** или из списка модов.
+
+**Зависимости:** Minecraft 1.21.1, NeoForge 21.1 или новее (проверено на 21.1.269). Ставится вручную: [скачайте jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.1-neoforge.jar) и положите в папку `mods`. В окне «Моды Hvoya» этой версии пока нет.
+
 ## Установка
 
 <details>
@@ -90,19 +97,31 @@
 <details>
 <summary><b>Вручную</b>: в любом лаунчере</summary>
 
+**Fabric 1.21.11**
+
 1. Установите [Fabric Loader](https://fabricmc.net/use/) для Minecraft 1.21.11.
 2. Положите в папку `mods` jar мода из [`jars/`](jars/) и [Fabric API](https://modrinth.com/mod/fabric-api).
 3. Запустите игру с профилем Fabric.
+
+**NeoForge 1.21.1**
+
+1. Установите [NeoForge](https://neoforged.net/) 21.1 для Minecraft 1.21.1.
+2. Положите в папку `mods` jar с `neoforge` в названии из [`jars/`](jars/).
+3. Запустите игру с профилем NeoForge.
 </details>
 
 ## Для разработчиков
 
-Java + [Fabric](https://fabricmc.net/). Нужен JDK 21. Лицензия: [MIT](LICENSE).
+Java + [Fabric](https://fabricmc.net/) (папка `farmer`) и [NeoForge](https://neoforged.net/) (папка `farmer-neoforge`). Нужен JDK 21. Лицензия: [MIT](LICENSE).
 
 ```sh
 cd farmer
 ./gradlew build                # jar в build/libs/
 ./gradlew runClientGameTest    # запускает настоящую игру и проверяет мод на тестовой ферме
+
+cd ../farmer-neoforge
+./gradlew build
+./gradlew runTestFarm runTestWalk    # то же для NeoForge
 ```
 
 <details>

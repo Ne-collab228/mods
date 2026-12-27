@@ -1,0 +1,70 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = "${mod_version}+${minecraft_version}-neoforge"
+base.archivesName = 'hvoya-farmer'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+sourceSets {
+    gametest
+}
+
+neoForge {
+    version = project.neoforge_version
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        hvoya_farmer { sourceSet sourceSets.main }
+        hvoya_farmer_test { sourceSet sourceSets.gametest }
+    }
+    runs {
+        client {
+            client()
+            loadedMods = [mods.hvoya_farmer]
+        }
+        // Тест в настоящем клиенте: ./gradlew runTestFarm runTestWalk
+        // Мод берётся готовым jar из папки mods, как у игрока. Чужие моды: -PextraMods=<папка с jar>
+        ['Farm', 'Walk'].each { part ->
+            create("test$part") {
+                client()
+                sourceSet = sourceSets.gametest
+                loadedMods = [mods.hvoya_farmer_test]
+                gameDirectory = file("run/test$part")
+                systemProperty 'hvoya.test.part', part.toLowerCase()
+                jvmArgument "-Xmx${project.findProperty('testMemory') ?: '1500M'}"
+            }
+        }
+    }
+}
+
+dependencies {
+    gametestCompileOnly sourceSets.main.output
+}
+
+['Farm', 'Walk'].each { part ->
+    def prepare = tasks.register("prepareTest$part", Sync) {
+        from tasks.named('jar')
+        if (project.hasProperty('extraMods')) from(project.property('extraMods')) { include '*.jar' }
+        into "run/test$part/mods"
+    }
+    tasks.named("runTest$part") { dependsOn prepare }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    def values = [version: "${mod_version}+${minecraft_version}".toString(), minecraft: minecraft_version]
+    inputs.properties values
+    filesMatching('META-INF/neoforge.mods.toml') { expand values }
+}
+
+jar {
+    from('../LICENSE')
+}
