@@ -4,8 +4,8 @@
     {
       "id": "hvoya_farmer",
       "name": "Hvoya Farmer",
-      "description": "Собирает спелый урожай вокруг вас, сажает заново и удобряет костной мукой.",
-      "howto": "В игре: V — включить, H — настройки, N — угол зоны, точка (Ю) — костная мука. Версия beta: сделайте копию мира. На многих серверах такие моды запрещены.",
+      "description": "Собирает спелый урожай, сажает заново, удобряет костной мукой, а закончив, возвращается в выбранную точку.",
+      "howto": "В игре: V — включить, H — настройки, N — угол зоны, Home — точка возврата, точка (Ю) — костная мука. Версия beta: сделайте копию мира. На многих серверах такие моды запрещены.",
       "icon": "farmer/src/main/resources/assets/hvoya_farmer/icon.png",
       "requires": [
         {
@@ -15,6 +15,24 @@
         }
       ],
       "versions": [
+        {
+          "version": "1.2.0-beta",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-farmer-1.2.0-beta+1.21.11-fabric.jar",
+          "sha1": "00bf2a144fa0e80decda21e43d8c46b3e2d56b8c"
+        },
+        {
+          "version": "1.2.0-beta",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-farmer-1.2.0-beta+1.20.1-fabric.jar",
+          "sha1": "78a34f205f5830e55a3e4b38c5de3349f2d1f985"
+        },
         {
           "version": "1.1.1-beta",
           "minecraft": [
@@ -45,13 +63,151 @@
       ]
     },
     {
+      "id": "hvoya_sorter",
+      "name": "Hvoya Sorter",
+      "description": "Сортирует инвентарь и сундуки одной клавишей и докладывает в сундук то, что в нём уже лежит.",
+      "howto": "В игре: ; (Ж) — разложить по порядку, ' (Э) — доложить в сундук, запятая (Б) — закрепить ячейку, F10 — настройки. Кнопки есть и в самих окнах. На многих серверах такие моды запрещены.",
+      "icon": "suite/sorter/src/resources/assets/hvoya_sorter/icon.png",
+      "requires": [
+        {
+          "project": "P7dR8mSH",
+          "modId": "fabric-api",
+          "name": "Fabric API"
+        }
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-sorter-1.0.0+1.21.11-fabric.jar",
+          "sha1": "681cb475f2214d96f7efddd399e7b1a22e7296be"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-sorter-1.0.0+1.20.1-fabric.jar",
+          "sha1": "942581b3cf62dc28175156bf32c41c0a6adffa94"
+        }
+      ]
+    },
+    {
+      "id": "hvoya_hud",
+      "name": "Hvoya HUD",
+      "description": "Координаты, прочность инструментов, время до рассвета и урожай за час на экране.",
+      "howto": "В игре: F7 — показать или скрыть, F9 — настройки. Блоки можно передвинуть мышью.",
+      "icon": "suite/hud/src/resources/assets/hvoya_hud/icon.png",
+      "requires": [
+        {
+          "project": "P7dR8mSH",
+          "modId": "fabric-api",
+          "name": "Fabric API"
+        }
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-hud-1.0.0+1.21.11-fabric.jar",
+          "sha1": "fd078ce6c40c856ba6dedb3c88841c657d255b98"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-hud-1.0.0+1.20.1-fabric.jar",
+          "sha1": "42b81ba57006d39cc3fb1a2efb58c2e2c1bfad5a"
+        }
+      ]
+    },
+    {
+      "id": "hvoya_finder",
+      "name": "Hvoya Finder",
+      "description": "Запоминает, что лежит в открытых вами сундуках, и подсвечивает нужный по поиску.",
+      "howto": "В игре: O (Щ) — поиск, End — убрать подсветку. Мод знает только те сундуки, которые вы открывали. Подсветка видна сквозь стены: проверьте правила сервера.",
+      "icon": "suite/finder/src/resources/assets/hvoya_finder/icon.png",
+      "requires": [
+        {
+          "project": "P7dR8mSH",
+          "modId": "fabric-api",
+          "name": "Fabric API"
+        }
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-finder-1.0.0+1.21.11-fabric.jar",
+          "sha1": "171630e7f66ffb80a73a14b1b3c9b84b1190cac9"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-finder-1.0.0+1.20.1-fabric.jar",
+          "sha1": "ac5e4981b412793b11649b8b18d245ddfcfca568"
+        }
+      ]
+    },
+    {
       "id": "hvoya_farmer_neoforge",
       "name": "Hvoya Farmer для NeoForge",
-      "description": "Собирает спелый урожай вокруг вас, сажает заново и удобряет костной мукой.",
-      "howto": "В игре: V — включить, H — настройки, N — угол зоны, точка (Ю) — костная мука. Версия beta: сделайте копию мира. На многих серверах такие моды запрещены.",
+      "description": "Собирает спелый урожай, сажает заново, удобряет костной мукой, а закончив, возвращается в выбранную точку.",
+      "howto": "В игре: V — включить, H — настройки, N — угол зоны, Home — точка возврата, точка (Ю) — костная мука. Версия beta: сделайте копию мира. На многих серверах такие моды запрещены. На 1.20.1 ставится в сборку Forge.",
       "icon": "farmer/src/main/resources/assets/hvoya_farmer/icon.png",
       "requires": [],
       "versions": [
+        {
+          "version": "1.2.0-beta",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-farmer-1.2.0-beta+1.21.1-neoforge.jar",
+          "sha1": "0e3229262ba29eabb135dfbf290c303bb37c8b71"
+        },
+        {
+          "version": "1.2.0-beta",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-farmer-1.2.0-beta+1.21.11-neoforge.jar",
+          "sha1": "ed9944936b4f383c84f7f22a782ea78238c39a4d"
+        },
+        {
+          "version": "1.2.0-beta",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "forge",
+          "file": "jars/hvoya-farmer-1.2.0-beta+1.20.1-neoforge.jar",
+          "sha1": "b90a94a1823d274ce08bd4af427f1a814c2d691a"
+        },
+        {
+          "version": "1.2.0-beta",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-farmer-1.2.0-beta+1.20.1-neoforge.jar",
+          "sha1": "b90a94a1823d274ce08bd4af427f1a814c2d691a"
+        },
         {
           "version": "1.1.1-beta",
           "minecraft": [
@@ -69,6 +225,144 @@
           "loader": "neoforge",
           "file": "jars/hvoya-farmer-1.1.0-beta+1.21.1-neoforge.jar",
           "sha1": "ed29d053b244feedb8ce3aecd45c6b9948f6ca23"
+        }
+      ]
+    },
+    {
+      "id": "hvoya_sorter_neoforge",
+      "name": "Hvoya Sorter для NeoForge",
+      "description": "Сортирует инвентарь и сундуки одной клавишей и докладывает в сундук то, что в нём уже лежит.",
+      "howto": "В игре: ; (Ж) — разложить по порядку, ' (Э) — доложить в сундук, запятая (Б) — закрепить ячейку, F10 — настройки. Кнопки есть и в самих окнах. На многих серверах такие моды запрещены. На 1.20.1 ставится в сборку Forge.",
+      "icon": "suite/sorter/src/resources/assets/hvoya_sorter/icon.png",
+      "requires": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-sorter-1.0.0+1.21.1-neoforge.jar",
+          "sha1": "c04900eaacbebd9f550db665dac8679ca9ab9f7d"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-sorter-1.0.0+1.21.11-neoforge.jar",
+          "sha1": "60f7642d223cc8c73d6fe83b671e6678671064db"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "forge",
+          "file": "jars/hvoya-sorter-1.0.0+1.20.1-neoforge.jar",
+          "sha1": "a64533aaf6842939e8946f51b5cbcd8612ee1f45"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-sorter-1.0.0+1.20.1-neoforge.jar",
+          "sha1": "a64533aaf6842939e8946f51b5cbcd8612ee1f45"
+        }
+      ]
+    },
+    {
+      "id": "hvoya_hud_neoforge",
+      "name": "Hvoya HUD для NeoForge",
+      "description": "Координаты, прочность инструментов, время до рассвета и урожай за час на экране.",
+      "howto": "В игре: F7 — показать или скрыть, F9 — настройки. Блоки можно передвинуть мышью. На 1.20.1 ставится в сборку Forge.",
+      "icon": "suite/hud/src/resources/assets/hvoya_hud/icon.png",
+      "requires": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-hud-1.0.0+1.21.1-neoforge.jar",
+          "sha1": "a2bd8c5d422429e1046a6d016e6b6df10a7a99db"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-hud-1.0.0+1.21.11-neoforge.jar",
+          "sha1": "ba4be78c6cce72f392046bf316fcaf9abae94b86"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "forge",
+          "file": "jars/hvoya-hud-1.0.0+1.20.1-neoforge.jar",
+          "sha1": "88f46061c0d9b1b6b7ae2a823f6fb1f9ec1c872d"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-hud-1.0.0+1.20.1-neoforge.jar",
+          "sha1": "88f46061c0d9b1b6b7ae2a823f6fb1f9ec1c872d"
+        }
+      ]
+    },
+    {
+      "id": "hvoya_finder_neoforge",
+      "name": "Hvoya Finder для NeoForge",
+      "description": "Запоминает, что лежит в открытых вами сундуках, и подсвечивает нужный по поиску.",
+      "howto": "В игре: O (Щ) — поиск, End — убрать подсветку. Мод знает только те сундуки, которые вы открывали. Подсветка видна сквозь стены: проверьте правила сервера. На 1.20.1 ставится в сборку Forge.",
+      "icon": "suite/finder/src/resources/assets/hvoya_finder/icon.png",
+      "requires": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-finder-1.0.0+1.21.1-neoforge.jar",
+          "sha1": "1ba8414c4b477c4edaee8c96b60ebf13c89e3154"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-finder-1.0.0+1.21.11-neoforge.jar",
+          "sha1": "aed4ffc9eaabcf0992937e67c311baefbec2c169"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "forge",
+          "file": "jars/hvoya-finder-1.0.0+1.20.1-neoforge.jar",
+          "sha1": "22fad0902e8ade30a22b0ab8892e46306347bee0"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "1.20.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-finder-1.0.0+1.20.1-neoforge.jar",
+          "sha1": "22fad0902e8ade30a22b0ab8892e46306347bee0"
         }
       ]
     }
