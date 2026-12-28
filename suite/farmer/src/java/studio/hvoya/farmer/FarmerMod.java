@@ -19,12 +19,12 @@ import studio.hvoya.farmer.screen.SettingsScreen;
 
 /** Hvoya Farmer: клавиши, отметка зон и точки возврата, подсветка границ. */
 public class FarmerMod extends HvoyaMod {
-    // Коды клавиш GLFW.
-    private static final int KEY_B = 66;
-    private static final int KEY_H = 72;
-    private static final int KEY_M = 77;
-    private static final int KEY_N = 78;
-    private static final int KEY_V = 86;
+    // Клавиши по умолчанию, коды GLFW. Все заданы только здесь.
+    private static final int TOGGLE_KEY = 86; // V
+    private static final int BONE_MEAL_KEY = 46; // точка (Ю): на B у многих метки карт Xaero
+    private static final int SETTINGS_KEY = 72; // H
+    private static final int CORNER_KEY = 78; // N
+    private static final int POINT_KEY = 77; // M
 
     private static Farmer farmer;
 
@@ -41,19 +41,19 @@ public class FarmerMod extends HvoyaMod {
     protected void init() {
         config = FarmerConfig.load();
         farmer = new Farmer(config);
-        key("toggle", KEY_V, client -> {
+        key("toggle", TOGGLE_KEY, client -> {
             farmer.setEnabled(client, !farmer.isEnabled());
             say(Component.translatable(farmer.isEnabled() ? "message.hvoya_farmer.on" : "message.hvoya_farmer.off"));
         });
-        key("bone_meal", KEY_B, client -> {
+        key("toggle_bone_meal", BONE_MEAL_KEY, client -> {
             config.boneMeal = !config.boneMeal;
             config.save();
             say(Component.translatable(config.boneMeal
                     ? "message.hvoya_farmer.bone_meal_on" : "message.hvoya_farmer.bone_meal_off"));
         });
-        key("settings", KEY_H, client -> open(settingsScreen(null)));
-        key("corner", KEY_N, this::markCorner);
-        key("mark_point", KEY_M, this::markPoint);
+        key("settings", SETTINGS_KEY, client -> open(settingsScreen(null)));
+        key("corner", CORNER_KEY, this::markCorner);
+        key("mark_point", POINT_KEY, this::markPoint);
     }
 
     @Override

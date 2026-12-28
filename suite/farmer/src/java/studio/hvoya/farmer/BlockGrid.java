@@ -119,6 +119,16 @@ abstract class BlockGrid implements Route.Grid {
         return !burnsAround(x, y, z);
     }
 
+    /**
+     * На каком уровне обходить зону, если ступни в клетке y. Встав на плиту вровень с землёй, игрок
+     * оказывается клеткой ниже, откуда по уровню не выйти: тогда уровень — тот, что над плитой.
+     */
+    final int walkLevel(int x, int y, int z) {
+        if (flat(x, y, z) || !flat(x, y + 1, z)) return y;
+        boolean leads = flat(x + 1, y, z) || flat(x - 1, y, z) || flat(x, y, z + 1) || flat(x, y, z - 1);
+        return leads ? y : y + 1;
+    }
+
     @Override
     public boolean clear(Route.Cell cell, double from, double to) {
         boolean doorway = door(cell) != Route.Axis.NONE;

@@ -105,8 +105,9 @@ public class SettingsScreen extends HvoyaScreen {
         draw.centered(title, width / 2, 8, 0xFFFFFFFF);
         draw.text(Component.translatable("screen.hvoya_farmer.zones"), left, 114, 0xFFFFFFFF);
         if (shown.isEmpty()) {
-            draw.text(Component.translatable("screen.hvoya_farmer.zones_help1"), left, 132, 0xFFAAAAAA);
-            draw.text(Component.translatable("screen.hvoya_farmer.zones_help2"), left, 144, 0xFFAAAAAA);
+            Component corner = Component.keybind("key.hvoya_farmer.corner");
+            draw.text(Component.translatable("screen.hvoya_farmer.zones_help1", corner), left, 132, 0xFFAAAAAA);
+            draw.text(Component.translatable("screen.hvoya_farmer.zones_help2", corner), left, 144, 0xFFAAAAAA);
         }
         for (int i = 0; i < shown.size(); i++) {
             Zone zone = shown.get(i);

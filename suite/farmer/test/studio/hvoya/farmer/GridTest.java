@@ -134,6 +134,8 @@ public class GridTest {
         range();
         landing();
         zone();
+        hazardsAroundField();
+        sunkSlabs();
         System.out.println("сетка: " + (total - failures) + "/" + total);
         if (failures > 0) System.exit(1);
     }
@@ -390,6 +392,44 @@ public class GridTest {
         w.farm.add(c(2, 0, 0));
         check("с плиты на грядку не шагаем", find(w, c(1, 1, 0), c(2, 1, 0)) == null);
         check("с грядки на плиту можно", find(w, c(2, 1, 0), c(1, 1, 0)) != null);
+    }
+
+    /** Опасное в кромке зоны: ни вровень с землёй, ни стоя на ней обход туда не ведёт. */
+    static void hazardsAroundField() {
+        // Что это за блок: форма и вредность. Пустая форма — огонь, ягоды, роза визера.
+        record Hazard(String name, List<Box> shape) {
+        }
+        for (Hazard h : List.of(new Hazard("лавовый котёл", CAULDRON), new Hazard("магма", FULL),
+                new Hazard("костёр", SLAB), new Hazard("ягоды", List.of()))) {
+            for (int y = 0; y <= 1; y++) {
+                if (y == 0 && h.shape().isEmpty()) continue;
+                World w = field(FARMLAND).put(9, y, 4, h.shape());
+                w.bad.add(c(9, y, 4));
+                Set<Cell> seen = reach(w, c(0, 1, 0));
+                check(h.name() + (y == 0 ? " вровень с землёй" : " на земле") + ": мимо, остальное доступно",
+                        !seen.contains(c(9, 1, 4)) && seen.size() == 13 * 13 - 1);
+            }
+        }
+        // Единственный проход по кромке занят лавовым котлом: за него не идём вовсе.
+        World w = field(FARMLAND);
+        for (int x = -2; x <= 10; x++) if (x != 9) w.put(x, 1, 9, FULL);
+        check("проход в кромке есть", reach(w, c(0, 1, 0)).contains(c(9, 1, 10)));
+        w.put(9, 1, 9, CAULDRON).bad.add(c(9, 1, 9));
+        check("через лавовый котёл не идём", !reach(w, c(0, 1, 0)).contains(c(9, 1, 10)));
+    }
+
+    /** Плиты вровень с землёй: с них обход продолжается на уровне поля. */
+    static void sunkSlabs() {
+        World w = field(FARMLAND);
+        for (int z = -2; z <= 10; z++) w.put(9, 0, z, SLAB).put(10, 0, z, SLAB);
+        // Ступни на плите — в клетке y=0, на грядке — в клетке y=1.
+        check("с крайней плиты уровень поля", w.walkLevel(9, 0, 4) == 1);
+        check("среди плит уровень поля", w.walkLevel(10, 0, 4) == 1);
+        check("на грядке уровень тот же", w.walkLevel(8, 1, 4) == 1);
+        check("с плиты доходим до поля", reach(w, c(10, w.walkLevel(10, 0, 4), 4)).contains(c(0, 1, 0)));
+        // Плита выше земли: уровень остаётся земляным, и с неё сходят.
+        w = field(FARMLAND).put(9, 1, 4, SLAB);
+        check("с плиты на земле сходим вниз", w.walkLevel(9, 1, 4) == 1);
     }
 
     /** Дорожка из пяти клеток; высота пола в первых четырёх задана, дальше как в четвёртой. */

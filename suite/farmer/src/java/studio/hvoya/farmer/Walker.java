@@ -79,7 +79,8 @@ final class Walker {
             stop();
             return Homing.Zone.NOTHING;
         }
-        BlockPos start = feet(player);
+        BlockPos feet = feet(player);
+        BlockPos start = feet.atY(new LevelGrid(level, Set.of()).walkLevel(feet.getX(), feet.getY(), feet.getZ()));
         Map<BlockPos, BlockPos> paths = paths(level, zone, start);
         if (goal == null || ++age % CHECK_EVERY == 0 || !paths.containsKey(goal)) {
             List<BlockPos> work = work(zone, hasWork);
