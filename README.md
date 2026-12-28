@@ -35,6 +35,7 @@
 | <img src="suite/hud/src/resources/assets/hvoya_hud/icon.png" width="24" alt=""> **[Hvoya HUD](#hvoya-hud)** | Координаты, прочность, рассвет и урожай на экране | 1.0.0 | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-hud-1.0.0%2B1.20.1-fabric.jar)<br>[Forge / NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-hud-1.0.0%2B1.20.1-neoforge.jar) | [NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-hud-1.0.0%2B1.21.1-neoforge.jar) | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-hud-1.0.0%2B1.21.11-fabric.jar)<br>[NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-hud-1.0.0%2B1.21.11-neoforge.jar) |
 | <img src="suite/finder/src/resources/assets/hvoya_finder/icon.png" width="24" alt=""> **[Hvoya Finder](#hvoya-finder)** | Помнит, что в каком сундуке, и подсвечивает нужный | 1.0.0 | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-finder-1.0.0%2B1.20.1-fabric.jar)<br>[Forge / NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-finder-1.0.0%2B1.20.1-neoforge.jar) | [NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-finder-1.0.0%2B1.21.1-neoforge.jar) | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-finder-1.0.0%2B1.21.11-fabric.jar)<br>[NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-finder-1.0.0%2B1.21.11-neoforge.jar) |
 | <img src="suite/farmer/src/resources/assets/hvoya_farmer/icon.png" width="24" alt=""> **[Hvoya Farmer](#hvoya-farmer)** | Собирает урожай, сажает заново и удобряет | 1.2.0-beta | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.2.0-beta%2B1.20.1-fabric.jar)<br>[Forge / NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.2.0-beta%2B1.20.1-neoforge.jar) | [NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.2.0-beta%2B1.21.1-neoforge.jar) | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.2.0-beta%2B1.21.11-fabric.jar)<br>[NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.2.0-beta%2B1.21.11-neoforge.jar) |
+| <img src="suite/lyra/src/resources/assets/hvoya_lyra/icon.png" width="24" alt=""> **[Hvoya Lyra](#hvoya-lyra)** | Музыка из Lyra прямо в игре | 1.0.0-beta | — | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-lyra-1.0.0-beta%2B1.21.1-fabric.jar)<br>[NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-lyra-1.0.0-beta%2B1.21.1-neoforge.jar) | [Fabric](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-lyra-1.0.0-beta%2B1.21.11-fabric.jar)<br>[NeoForge](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-lyra-1.0.0-beta%2B1.21.11-neoforge.jar) |
 
 Клавиши всех модов меняются в настройках управления. Они выбраны так, чтобы не мешать картам Xaero и JourneyMap, JEI, REI, EMI и Iris.
 
@@ -120,6 +121,22 @@
 | :---: | :---: |
 | <img src="screenshots/farmer-return.png" alt="Настройки возврата и дверей"> | <img src="screenshots/farmer-editor.png" alt="Редактор своей схемы"> |
 
+## Hvoya Lyra
+
+> [!IMPORTANT]
+> Музыку играет [Lyra для Windows](https://github.com/Ne-collab228/lyra), мод ею управляет. Нужна Lyra [0.1.8 beta](https://github.com/Ne-collab228/lyra/releases/tag/desktop-v0.1.8-beta) или новее, запущенная на том же компьютере. С Lyra на телефоне мод не работает.
+
+**F8** открывает плеер. Остальные действия (пауза, следующий и предыдущий трек, «нравится», громкость, мини-плеер) можно назначить на клавиши в настройках управления.
+
+- **Плеер:** обложка, перемотка, громкость, «нравится» и «не нравится», повтор и перемешивание.
+- **Вкладки:** очередь, текст песни, поиск, коллекция и «Моя волна» с настройками.
+- **Мини-плеер** на экране игры: перетаскивается мышью, размер и прозрачность меняются. В чате и инвентаре на нём появляются кнопки.
+- Связь работает только внутри компьютера, данные аккаунта мод не получает. Выключается в настройках Lyra: «Управление из Minecraft».
+
+| Плеер | Мини-плеер |
+| :---: | :---: |
+| <img src="screenshots/lyra.png" alt="Плеер Lyra в игре"> | <img src="screenshots/lyra-mini.png" alt="Мини-плеер на экране игры"> |
+
 ## Установка
 
 <details>
@@ -145,7 +162,7 @@
 
 ```sh
 cd suite
-./gradlew -q -Ptarget=1.21.11-fabric,1.21.11-neoforge sorter hud finder farmer    # jar в build/jars/
+./gradlew -q -Ptarget=1.21.11-fabric,1.21.11-neoforge sorter hud finder farmer lyra    # jar в build/jars/
 ```
 
 Папки `farmer` и `farmer-neoforge` — исходники Hvoya Farmer 1.1.1-beta и старше.

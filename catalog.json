@@ -165,6 +165,40 @@
       ]
     },
     {
+      "id": "hvoya_lyra",
+      "name": "Hvoya Lyra",
+      "description": "Музыка из Lyra прямо в игре: плеер с обложкой, очередь, текст песни, поиск, «Моя волна» и мини-плеер на экране.",
+      "howto": "Нужна Lyra для Windows 0.1.8 или новее, запущенная на этом же компьютере. В игре: F8 — плеер, настройки и мини-плеер там же, под шестерёнкой. Версия beta.",
+      "icon": "suite/lyra/src/resources/assets/hvoya_lyra/icon.png",
+      "requires": [
+        {
+          "project": "P7dR8mSH",
+          "modId": "fabric-api",
+          "name": "Fabric API"
+        }
+      ],
+      "versions": [
+        {
+          "version": "1.0.0-beta",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-lyra-1.0.0-beta+1.21.11-fabric.jar",
+          "sha1": "acd9bd8a7c964deda1890ba9b4a8b9dba5477f8b"
+        },
+        {
+          "version": "1.0.0-beta",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-lyra-1.0.0-beta+1.21.1-fabric.jar",
+          "sha1": "a0da6fd1172bbcffba3e2a89dfcead6e93b8d8ea"
+        }
+      ]
+    },
+    {
       "id": "hvoya_farmer_neoforge",
       "name": "Hvoya Farmer для NeoForge",
       "description": "Собирает спелый урожай, сажает заново, удобряет костной мукой, а закончив, возвращается в выбранную точку.",
@@ -363,6 +397,34 @@
           "loader": "neoforge",
           "file": "jars/hvoya-finder-1.0.0+1.20.1-neoforge.jar",
           "sha1": "22fad0902e8ade30a22b0ab8892e46306347bee0"
+        }
+      ]
+    },
+    {
+      "id": "hvoya_lyra_neoforge",
+      "name": "Hvoya Lyra для NeoForge",
+      "description": "Музыка из Lyra прямо в игре: плеер с обложкой, очередь, текст песни, поиск, «Моя волна» и мини-плеер на экране.",
+      "howto": "Нужна Lyra для Windows 0.1.8 или новее, запущенная на этом же компьютере. В игре: F8 — плеер, настройки и мини-плеер там же, под шестерёнкой. Версия beta.",
+      "icon": "suite/lyra/src/resources/assets/hvoya_lyra/icon.png",
+      "requires": [],
+      "versions": [
+        {
+          "version": "1.0.0-beta",
+          "minecraft": [
+            "1.21.1"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-lyra-1.0.0-beta+1.21.1-neoforge.jar",
+          "sha1": "402b791bf87ef85576586673421f7b15f0b86806"
+        },
+        {
+          "version": "1.0.0-beta",
+          "minecraft": [
+            "1.21.11"
+          ],
+          "loader": "neoforge",
+          "file": "jars/hvoya-lyra-1.0.0-beta+1.21.11-neoforge.jar",
+          "sha1": "db730f04b5ea3b803a33bf93076875e70864bd12"
         }
       ]
     }
