@@ -33,7 +33,8 @@ public class FarmerClient {
     private static final String CATEGORY = "key.category.hvoya_farmer.main";
 
     public static final KeyMapping TOGGLE = key("toggle", GLFW.GLFW_KEY_V);
-    public static final KeyMapping BONE_MEAL = key("bone_meal", GLFW.GLFW_KEY_B);
+    // До 1.1.1 была на B, как метка в картах Xaero. Новое имя нужно, чтобы игра не подставила сохранённую B.
+    public static final KeyMapping BONE_MEAL = key("toggle_bone_meal", GLFW.GLFW_KEY_PERIOD);
     public static final KeyMapping SETTINGS = key("settings", GLFW.GLFW_KEY_H);
     public static final KeyMapping CORNER = key("corner", GLFW.GLFW_KEY_N);
 

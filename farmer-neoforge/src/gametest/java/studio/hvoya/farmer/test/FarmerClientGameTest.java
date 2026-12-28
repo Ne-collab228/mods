@@ -120,6 +120,8 @@ public class FarmerClientGameTest {
                     }
                 }
             }
+            check("костная мука не на B, даже если так сохранила прошлая версия",
+                    FarmerClient.BONE_MEAL.saveString().equals("key.keyboard.period"));
             // Настройки от прошлого запуска не должны влиять на проверку.
             FarmerConfig config = FarmerClient.FARMER.config();
             config.zones.clear();

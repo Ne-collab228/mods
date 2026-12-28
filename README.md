@@ -31,8 +31,8 @@
 
 | Мод | Что делает | Версия | Minecraft | Скачать |
 | --- | --- | :---: | :---: | :---: |
-| <img src="farmer/src/main/resources/assets/hvoya_farmer/icon.png" width="24" alt=""> **[Hvoya Farmer](#hvoya-farmer)** | Собирает урожай, сажает заново и удобряет | 1.0.0<br>1.1.0-beta | 1.21.11 (Fabric) | [jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.0.0%2B1.21.11.jar)<br>[beta](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.11.jar) |
-| ↳ **[для NeoForge](#neoforge-1211)** | То же, что 1.1.0-beta | 1.1.0-beta | 1.21.1 (NeoForge) | [beta](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.1-neoforge.jar) |
+| <img src="farmer/src/main/resources/assets/hvoya_farmer/icon.png" width="24" alt=""> **[Hvoya Farmer](#hvoya-farmer)** | Собирает урожай, сажает заново и удобряет | 1.0.0<br>1.1.1-beta | 1.21.11 (Fabric) | [jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.0.0%2B1.21.11.jar)<br>[beta](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.1-beta%2B1.21.11.jar) |
+| ↳ **[для NeoForge](#neoforge-1211)** | То же, что 1.1.1-beta | 1.1.1-beta | 1.21.1 (NeoForge) | [beta](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.1-beta%2B1.21.1-neoforge.jar) |
 
 ## Hvoya Farmer
 
@@ -41,7 +41,7 @@
 | Клавиша | Действие |
 | --- | --- |
 | **V** | включить или выключить |
-| **B** | использовать костную муку или нет (по умолчанию да) |
+| **.** (точка, в русской раскладке **Ю**) | использовать костную муку или нет (по умолчанию да). В 1.0.0 и 1.1.0-beta это **B** |
 
 Клавиши меняются в настройках управления.
 
@@ -55,10 +55,12 @@
 > [!WARNING]
 > На многих серверах автоматизация запрещена и за неё банят. Проверьте правила сервера.
 
-## Hvoya Farmer 1.1.0-beta
+## Hvoya Farmer 1.1.1-beta
 
 > [!IMPORTANT]
 > Это **бета-версия**: она может ошибаться. Перед игрой в нужном мире сделайте его копию. Hvoya Launcher ставит именно её; стабильную 1.0.0 можно [скачать](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.0.0%2B1.21.11.jar) и положить в папку `mods` вручную.
+
+**Что нового в 1.1.1-beta:** костная мука больше не на **B**: ту же клавишу занимают метки карт Xaero. При обновлении клавиша сменится сама; если вы назначали свою, назначьте её заново.
 
 | Клавиша | Действие |
 | --- | --- |
@@ -79,9 +81,9 @@
 
 ### NeoForge 1.21.1
 
-Та же 1.1.0-beta, собранная под NeoForge: те же клавиши, меню, зоны и схемы. Fabric API и Mod Menu не нужны, настройки открываются клавишей **H** или из списка модов.
+Та же 1.1.1-beta, собранная под NeoForge: те же клавиши, меню, зоны и схемы. Fabric API и Mod Menu не нужны, настройки открываются клавишей **H** или из списка модов.
 
-**Зависимости:** Minecraft 1.21.1, NeoForge 21.1 или новее (проверено на 21.1.269). Ставится из окна «Моды Hvoya» (карточка «Hvoya Farmer для NeoForge») или вручную: [скачайте jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.0-beta%2B1.21.1-neoforge.jar) и положите в папку `mods`.
+**Зависимости:** Minecraft 1.21.1, NeoForge 21.1 или новее (проверено на 21.1.269). Ставится из окна «Моды Hvoya» (карточка «Hvoya Farmer для NeoForge») или вручную: [скачайте jar](https://github.com/Ne-collab228/mods/raw/main/jars/hvoya-farmer-1.1.1-beta%2B1.21.1-neoforge.jar) и положите в папку `mods`.
 
 ## Установка
 
