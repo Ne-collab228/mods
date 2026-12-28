@@ -4,6 +4,9 @@
   "package": "studio.hvoya.core.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
+//? if fabric && <1.21.6
+    "BossBarMixin",
+//? end
 //? if <1.21.2
     "RecipeBookAccessor",
 //? end

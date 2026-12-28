@@ -8,9 +8,14 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 //? if >=26.4
-import net.neoforged.neoforge.client.event.RenderHudEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
+//? elif >=1.20.5
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 //? else
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiOverlaysEvent;
+import net.neoforged.neoforge.client.gui.overlay.VanillaGuiOverlay;
 //? end
 import net.neoforged.neoforge.common.NeoForge;
 //? if >=1.20.5
@@ -52,12 +57,25 @@ public class NeoForgeEntry {
         //? end
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> mod.disconnect());
         //? if >=26.4
-        NeoForge.EVENT_BUS.addListener((RenderHudEvent.Post event) -> {
+        modBus.addListener((RegisterHudLayersEvent event) -> event.registerBelow(VanillaHudLayers.BOSS_OVERLAY,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("__MOD_ID__", "hud"),
+                graphics -> HudHook.draw(graphics)));
+        //? elif >=1.20.5
+        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelow(VanillaGuiLayers.BOSS_OVERLAY,
+                //? if >=1.21.11
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("__MOD_ID__", "hud"),
+                //? elif >=1.21
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("__MOD_ID__", "hud"),
+                //? else
+                new net.minecraft.resources.ResourceLocation("__MOD_ID__", "hud"),
+                //? end
+                (graphics, delta) -> HudHook.draw(graphics)));
         //? else
-        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> {
+        modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(
+                VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(),
+                new net.minecraft.resources.ResourceLocation("__MOD_ID__", "hud"),
+                (gui, graphics, delta, width, height) -> HudHook.draw(graphics)));
         //? end
-            if (!HvoyaMod.hudHidden()) mod.hud(new Draw(event.getGuiGraphics()));
-        });
     }
 }
 //? end

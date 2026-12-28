@@ -11,8 +11,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 //? if >=1.21.6
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-//? else
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 //? end
 
 public class FabricEntry implements ClientModInitializer {
@@ -28,20 +27,20 @@ public class FabricEntry implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mod::runTick);
         // Событие приходит из сетевого потока.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(mod::disconnect));
-        //? if >=1.21.11
-        HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath("__MOD_ID__", "hud"),
-        //? elif >=1.21.6
-        HudElementRegistry.addLast(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("__MOD_ID__", "hud"),
-        //? else
-        HudRenderCallback.EVENT.register(
-        //? end
-                //? if >=26.4
-                graphics -> {
+        // До 1.21.6 HUD вызывает BossBarMixin.
+        //? if >=1.21.6
+        HudElementRegistry.attachElementBefore(VanillaHudElements.BOSS_BAR,
+                //? if >=1.21.11
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("__MOD_ID__", "hud"),
                 //? else
-                (graphics, delta) -> {
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("__MOD_ID__", "hud"),
                 //? end
-                    if (!HvoyaMod.hudHidden()) mod.hud(new Draw(graphics));
-                });
+                //? if >=26.4
+                graphics -> HudHook.draw(graphics));
+                //? else
+                (graphics, delta) -> HudHook.draw(graphics));
+                //? end
+        //? end
     }
 }
 //? end

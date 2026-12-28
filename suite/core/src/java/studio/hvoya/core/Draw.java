@@ -144,6 +144,27 @@ public final class Draw {
         //? end
     }
 
+    /**
+     * HUD нарисован, дальше игра рисует своё поверх него. До 1.21.6 интерфейс идёт с проверкой глубины,
+     * а значки и подписи над ними подняты над плоскостью и закрыли бы полоску босса, таблицу и чат.
+     * Поэтому после них глубина очищается: на уже нарисованные точки это не влияет.
+     */
+    void sink() {
+        //? if <1.21.6
+        if (raised) {
+            graphics.flush();
+            //? if <1.21.2
+            com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            //? elif <1.21.5
+            com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+            //? else
+            com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
+                    .clearDepthTexture(Minecraft.getInstance().getMainRenderTarget().getDepthTexture(), 1.0);
+            //? end
+        }
+        //? end
+    }
+
     private void above(Runnable drawing) {
         //? if <1.21.6
         if (raised) {

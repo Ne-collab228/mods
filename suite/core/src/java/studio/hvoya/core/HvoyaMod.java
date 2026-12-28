@@ -66,7 +66,7 @@ public abstract class HvoyaMod {
     protected void tick(Minecraft client) {
     }
 
-    /** Рисование поверх игры. Не вызывается, когда интерфейс скрыт клавишей F1. */
+    /** Рисование HUD: под полоской босса, таблицей и чатом. Не вызывается, когда интерфейс скрыт клавишей F1. */
     protected void hud(Draw draw) {
     }
 
