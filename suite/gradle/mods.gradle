@@ -5,7 +5,7 @@ import studio.hvoya.build.Preprocess
 // Каждый мод — свой набор исходников и свой jar. Общий код (core) копируется в каждый мод
 // под его собственный пакет: иначе NeoForge не загрузит два мода с одинаковыми пакетами.
 def isFabric = loader == 'fabric'
-def modNames = ['sorter', 'hud', 'finder', 'farmer', 'selftest'].findAll { rootProject.file("$it/mod.json").exists() }
+def modNames = ['sorter', 'hud', 'finder', 'farmer', 'lyra', 'selftest'].findAll { rootProject.file("$it/mod.json").exists() }
 // Необязательное поле maxMinecraft в mod.json: для более новых версий мод не собирается.
 def newer = { String a, String b ->
     def x = a.tokenize('.')*.toInteger(), y = b.tokenize('.')*.toInteger()
@@ -29,7 +29,8 @@ sourceSets.stubs.compileClasspath = sourceSets.main.compileClasspath
 
 modNames.each { mod ->
     def info = new JsonSlurper().parse(rootProject.file("$mod/mod.json"))
-    if (info.maxMinecraft && newer(target.mc, info.maxMinecraft)) {
+    // Необязательное поле targets: мод собирается только для перечисленных версий.
+    if ((info.maxMinecraft && newer(target.mc, info.maxMinecraft)) || (info.targets && !(target.mc in info.targets))) {
         // Задача есть, но пустая: иначе «./gradlew hud» по всем версиям упал бы.
         tasks.register(mod)
         return

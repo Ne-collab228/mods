@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "studio.hvoya.lyra.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["HudMixin", "ScreenMixin", "MouseMixin", "QuitMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
