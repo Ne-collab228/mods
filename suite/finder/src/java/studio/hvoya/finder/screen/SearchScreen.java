@@ -125,6 +125,11 @@ public class SearchScreen extends HvoyaScreen {
     @Override
     protected void draw(Draw draw, int mouseX, int mouseY) {
         int left = width / 2 - WIDTH / 2;
+        // Память могла дочитаться уже после открытия окна.
+        if (index == null && FinderMod.instance().memory() != null) {
+            build();
+            search();
+        }
         // Большая память достраивается по чуть-чуть за кадр.
         if (building && index.step(BUILD_NANOS)) {
             building = false;
@@ -133,7 +138,8 @@ public class SearchScreen extends HvoyaScreen {
         draw.centered(title, width / 2, 8, 0xFFFFFFFF);
         if (results.isEmpty()) {
             Memory memory = FinderMod.instance().memory();
-            String why = building ? "loading" : memory == null || memory.chests.isEmpty() ? "empty" : "nothing";
+            String why = building || FinderMod.instance().loading() ? "loading"
+                    : memory == null || memory.chests.isEmpty() ? "empty" : "nothing";
             draw.centered(Component.translatable("screen.hvoya_finder." + why), width / 2, TOP + 12, 0xFFAAAAAA);
         }
         int hovered = at(mouseX, mouseY);

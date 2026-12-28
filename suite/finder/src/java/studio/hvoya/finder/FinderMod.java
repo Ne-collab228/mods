@@ -1,14 +1,13 @@
 package studio.hvoya.finder;
 
 import java.nio.file.Path;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.storage.LevelResource;
+import org.lwjgl.glfw.GLFW;
 import studio.hvoya.core.Config;
 import studio.hvoya.core.ContainerView;
 import studio.hvoya.core.Draw;
@@ -21,30 +20,28 @@ import studio.hvoya.finder.logic.Saver;
 import studio.hvoya.finder.logic.Settings;
 import studio.hvoya.finder.logic.Settle;
 import studio.hvoya.finder.logic.StatusLine;
+import studio.hvoya.finder.logic.Store;
 import studio.hvoya.finder.mixin.BossOverlayAccessor;
 import studio.hvoya.finder.screen.OptionsScreen;
 import studio.hvoya.finder.screen.SearchScreen;
 
 /** Hvoya Finder: запоминает, что лежит в открытых сундуках, и подсвечивает нужный. */
 public class FinderMod extends HvoyaMod {
-    private static final int KEY_Y = 89;
-    private static final int KEY_Z = 90;
+    private static final int KEY_SEARCH = GLFW.GLFW_KEY_O;
+    private static final int KEY_CLEAR = GLFW.GLFW_KEY_END;
     private static FinderMod instance;
 
     private final Highlight highlight = new Highlight();
     private Settings settings;
-    private Memory memory;
     private KeyMapping clearKey;
     private int ticks;
     private final Saver saver = new Saver();
+    private final Store store = new Store(saver, this::file);
     private final Settle settle = new Settle();
     /** Мир, для которого посчитан ключ: пересчитывать каждый раз незачем. */
     private Object keyLevel;
     private String key;
-    private int retryAt;
-    /** Память, которую читает поток записи, и для какого мира. */
-    private Future<Memory> loading;
-    private String loadingWorld;
+    private int keyRetryAt;
 
     public static FinderMod instance() {
         return instance;
@@ -64,9 +61,12 @@ public class FinderMod extends HvoyaMod {
         settings = Config.load("hvoya_finder", Settings.class, Settings::new);
         settings.clean();
         // Выход из игры мимо «отключения»: дописываем то, что ещё в очереди.
-        Runtime.getRuntime().addShutdownHook(new Thread(saver::flush, "hvoya-finder-exit"));
-        key("search", KEY_Y, client -> open(new SearchScreen(null)));
-        clearKey = key("clear", KEY_Z, client -> highlight.clear());
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            store.close();
+            saver.flush();
+        }, "hvoya-finder-exit"));
+        key("search", KEY_SEARCH, client -> open(new SearchScreen(null)));
+        clearKey = key("clear", KEY_CLEAR, client -> highlight.clear());
     }
 
     public void saveSettings() {
@@ -78,25 +78,25 @@ public class FinderMod extends HvoyaMod {
         return clearKey.isUnbound() ? null : clearKey.getTranslatedKeyMessage().getString();
     }
 
-    /** Чем отличается этот мир от других, без измерения; null, если мы нигде. */
+    /** Чем отличается этот мир от других, без измерения; null, если мы нигде или пока не понять где. */
     private String world() {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) return null;
-        if (client.level != keyLevel) {
+        if (client.level != keyLevel || key == null && ticks >= keyRetryAt) {
             keyLevel = client.level;
             key = findWorld(client);
+            keyRetryAt = ticks + Store.RETRY;
         }
         return key;
     }
 
     private static String findWorld(Minecraft client) {
-        String id = worldId(client);
-        int cut = id.lastIndexOf('|');
-        String name = cut < 0 ? id : id.substring(0, cut);
-        if (name.equals("?")) return null;
-        var server = client.getSingleplayerServer();
-        if (server == null) return Places.address(name);
-        return Places.singleplayer(server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize(), name);
+        var local = client.getSingleplayerServer();
+        if (local != null) {
+            return Places.singleplayer(local.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize());
+        }
+        var server = client.getCurrentServer();
+        return server == null ? null : Places.server(server.ip, server.isLan(), server.name);
     }
 
     public static String dimension(Minecraft client) {
@@ -111,51 +111,27 @@ public class FinderMod extends HvoyaMod {
         return configDir().resolve("hvoya_finder").resolve(MemoryFile.fileName(world));
     }
 
-    /** Память текущего мира или null. */
+    /** Память текущего мира или null, если её нет или она ещё читается. */
     public Memory memory() {
         String world = world();
-        if (world == null) return null;
-        if (memory != null && memory.world.equals(world)) return memory;
-        // Файл пока не читается — не спрашиваем его на каждом кадре.
-        if (ticks < retryAt) return null;
-        // Обычно уже прочитано заранее, и ждать нечего.
-        preload(world);
-        memory = null;
-        try {
-            memory = loading.get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (ExecutionException e) {
-            System.err.println("[Hvoya Finder] не удалось прочитать память: " + e);
-        }
-        loading = null;
-        if (memory == null) retryAt = ticks + 100;
-        return memory;
+        return world == null ? null : store.get(world, ticks);
     }
 
-    private void preload(String world) {
-        if (loading != null && world.equals(loadingWorld)) return;
-        loadingWorld = world;
-        loading = saver.load(file(world), world);
-    }
-
-    private void save(Memory current) {
-        saver.submit(file(current.world), current.snapshot());
+    /** Мы в мире, а память ещё не прочитана. */
+    public boolean loading() {
+        return Minecraft.getInstance().level != null && memory() == null;
     }
 
     void remember(Chest chest) {
-        Memory current = memory();
-        if (current == null) return;
-        current.put(chest);
-        save(current);
+        String world = world();
+        if (world != null) store.remember(world, chest, ticks);
     }
 
     public void forgetWorld() {
-        Memory current = memory();
-        if (current == null) return;
-        current.clear(System.currentTimeMillis());
+        String world = world();
+        if (world == null) return;
         highlight.clear();
-        save(current);
+        store.forget(world, System.currentTimeMillis(), ticks);
     }
 
     @Override
@@ -164,12 +140,11 @@ public class FinderMod extends HvoyaMod {
         highlight.tick(client);
         ticks++;
         if (client.level == null || client.player == null) return;
-        // Читаем сразу при входе, чтобы первое обращение не ждало диска.
-        String world = world();
-        if (world != null && ticks >= retryAt && (memory == null || !memory.world.equals(world))) preload(world);
+        // Читаем сразу при входе и забираем прочитанное, как только готово.
+        memory();
         boolean ready = settle.ready(client.level, client.player.getX(), client.player.getY(), client.player.getZ(), ticks);
         if (!ready) {
-            if (memory != null) memory.unsettle();
+            if (store.loaded() != null) store.loaded().unsettle();
         } else if (ticks % 20 == 0) {
             checkBlocks(client);
         }
@@ -187,7 +162,7 @@ public class FinderMod extends HvoyaMod {
         }, Watcher.broken(), client.getSingleplayerServer() != null, ticks, System.currentTimeMillis());
         if (changed) {
             highlight.keep(current.chests);
-            save(current);
+            store.save();
         }
     }
 
@@ -195,11 +170,10 @@ public class FinderMod extends HvoyaMod {
     protected void disconnect() {
         highlight.clear();
         Watcher.reset();
-        saver.flush();
-        memory = null;
-        loading = null;
+        store.close();
         keyLevel = null;
-        retryAt = 0;
+        key = null;
+        keyRetryAt = 0;
     }
 
     @Override

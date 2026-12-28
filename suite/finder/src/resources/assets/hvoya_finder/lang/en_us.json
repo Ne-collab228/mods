@@ -46,5 +46,5 @@
   "screen.hvoya_finder.stale": "open to refresh",
   "option.hvoya_finder.named.note1": "Named: remember renamed chests on servers.",
   "option.hvoya_finder.named.note2": "Crate and shop menus may get remembered too.",
-  "screen.hvoya_finder.loading": "Reading memory…"
+  "screen.hvoya_finder.loading": "Loading…"
 }

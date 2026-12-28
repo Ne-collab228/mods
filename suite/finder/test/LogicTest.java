@@ -39,6 +39,201 @@ public class LogicTest {
         return a || b;
     }
 
+    /** Щелчок по блоку вместе с номером пакета. */
+    static void click(Gate<String> gate, String block, int sequence, long at) {
+        gate.click(block, at);
+        gate.sent(sequence);
+    }
+
+    /** Сервер отработал щелчок: состояние блока и подтверждение. */
+    static void answered(Gate<String> gate, String block, int sequence, long at) {
+        gate.updated(block::equals, at);
+        gate.acked(sequence, at);
+    }
+
+    static final java.util.function.Predicate<String> ANY = block -> true;
+
+    static String take(Gate<String> gate, long at) {
+        return gate.take(ANY, false, at);
+    }
+
+    static void gates() {
+        Gate<String> gate = new Gate<>();
+        click(gate, "A", 1, 0);
+        check("A".equals(take(gate, 5)) && take(gate, 6) == null, "one click one window");
+
+        gate.reset();
+        click(gate, "A", 1, 10); click(gate, "B", 2, 12);
+        check(take(gate, 20) == null, "A then B, one window: whose is unknown");
+        check("B".equals(take(gate, 21)), "the second window is certainly B's");
+
+        gate.reset();
+        click(gate, "A", 1, 40); click(gate, "A", 2, 42);
+        check("A".equals(take(gate, 50)) && "A".equals(take(gate, 51)) && take(gate, 52) == null, "double click");
+
+        // вид, размер и название подходят только одному
+        gate.reset();
+        click(gate, "single", 1, 0); click(gate, "double", 2, 1);
+        check("double".equals(gate.take("double"::equals, false, 5)), "only one fits");
+        check(take(gate, 6) == null, "own window clears older clicks");
+
+        // случай из ревью: закрытый замком A, потом 50 сундуков раз в секунду
+        gate.reset();
+        click(gate, "A", 1, 0);
+        answered(gate, "A", 1, 2);
+        int remembered = 0;
+        for (int i = 0; i < 50; i++) {
+            long at = 20 + 20L * i;
+            String chest = "B" + i;
+            click(gate, chest, i + 2, at);
+            String got = take(gate, at + 1);
+            check(got == null || got.equals(chest), "never another chest");
+            if (got != null) remembered++;
+            answered(gate, chest, i + 2, at + 2);
+        }
+        check(remembered == 50, "locked chest does not block others: " + remembered);
+
+        // то же без состояния блока: выручает подтверждение, чуть позже
+        gate.reset();
+        click(gate, "A", 1, 0);
+        gate.acked(1, 2);
+        click(gate, "B", 2, 100);
+        check("B".equals(take(gate, 101)), "ack alone, later");
+
+        // сервер, который присылает состояния блоков: одного подтверждения мало и при долгом лаге
+        gate.reset();
+        click(gate, "C", 1, 0);
+        check("C".equals(take(gate, 2)), "open");
+        gate.updated("C"::equals, 2); gate.acked(1, 3);
+        click(gate, "A", 2, 10);
+        gate.updated("C"::equals, 11);
+        click(gate, "C", 3, 12);
+        gate.updated("C"::equals, 13);
+        gate.acked(3, 14);
+        check("A".equals(take(gate, 200)), "no state for A yet: still waiting");
+        gate.reset();
+        click(gate, "C", 1, 0); answered(gate, "C", 1, 1);
+        click(gate, "A", 2, 20); gate.acked(2, 21);
+        click(gate, "B", 3, 150);
+        check(take(gate, 160) == null, "3 s lag behind a translator: A not taken for B");
+
+        // переводчик протокола подтверждает сразу, а окно и состояние блока приходят потом
+        gate.reset();
+        click(gate, "A", 1, 0);
+        gate.acked(1, 1);
+        click(gate, "B", 2, 30);
+        gate.acked(2, 31);
+        check(take(gate, 40) == null, "early ack: A's late window is not B's");
+
+        // долгий пинг: сервер молчит 20 секунд
+        gate.reset();
+        click(gate, "A", 1, 1000); click(gate, "B", 2, 1300);
+        check(take(gate, 1400) == null, "long lag: A not taken for B");
+
+        // щелчки не по контейнеру
+        gate.reset();
+        gate.other(0); gate.sent(1);
+        click(gate, "A", 2, 3);
+        check("A".equals(take(gate, 8)), "placing a block first does not matter for a default title");
+        gate.reset();
+        click(gate, "A", 1, 0);
+        gate.other(2); gate.sent(2);
+        check(gate.take(ANY, true, 8) == null, "custom title: the other click may own the window");
+        gate.reset();
+        gate.other(0);
+        check(gate.take(ANY, true, 5) == null, "other window alone");
+        gate.reset();
+        gate.other(0);
+        click(gate, "A", 1, Gate.OTHER + 5);
+        check("A".equals(gate.take(ANY, true, Gate.OTHER + 8)), "item use without number is forgotten soon");
+
+        // пропущенный щелчок не крадёт номер следующего пакета
+        gate.reset();
+        click(gate, "A", 1, 0);
+        gate.skip(); gate.sent(2);
+        gate.acked(1, 2); gate.updated("A"::equals, 2);
+        check(take(gate, 2 + Gate.LATE) == null, "skip keeps A's number");
+
+        gate.reset();
+        click(gate, "A", 1, 200);
+        check(take(gate, 200 + Gate.TIMEOUT + 1) == null, "timeout");
+        gate.foreign(1000); click(gate, "A", 2, 1005);
+        check(take(gate, 1010) == null, "entity window may come");
+        click(gate, "A", 3, 1100);
+        check("A".equals(take(gate, 1105)), "later fine");
+    }
+
+    static void await(java.util.function.BooleanSupplier done) throws InterruptedException {
+        for (int i = 0; i < 2000 && !done.getAsBoolean(); i++) Thread.sleep(10);
+        check(done.getAsBoolean(), "timed out waiting");
+    }
+
+    /** Чтение без ожидания, занятый замок, повтор записи, копии объектов. */
+    static void store(Path dir) throws Exception {
+        Saver saver = new Saver();
+        Function<String, Path> file = w -> dir.resolve("store-" + w + ".json");
+        Memory old = new Memory("w");
+        old.put(chest("o", 1, 1, GEM));
+        check(MemoryFile.save(file.apply("w"), old), "seed");
+        Path temp = Files.createFile(dir.resolve("save-old.tmp"));
+        temp.toFile().setLastModified(System.currentTimeMillis() - 3_600_000);
+
+        Path lockFile = dir.resolve("store-busy.json.lock");
+        try (var channel = java.nio.channels.FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             var lock = channel.lock()) {
+            // поток записи занят: ждёт чужой замок
+            saver.submit(file.apply("busy"), old.snapshot());
+            Store store = new Store(saver, file);
+            long start = System.nanoTime();
+            check(store.get("w", 0) == null, "not loaded yet");
+            store.remember("w", chest("o", 2, 2, GEM), 1);
+            check(System.nanoTime() - start < 500_000_000L, "game thread does not wait");
+            await(() -> store.get("w", 2) != null);
+            long waited = (System.nanoTime() - start) / 1_000_000;
+            check(waited >= MemoryFile.LOCK_WAIT_MS - 500, "lock wait is limited: " + waited);
+            check(store.loaded().chests.size() == 2, "learned while loading is merged");
+        }
+        // замок отпустили: запись повторяется сама, без нового изменения
+        await(() -> Files.exists(file.apply("busy")) && MemoryFile.load(file.apply("busy"), "w").chests.size() == 1);
+        await(() -> MemoryFile.load(file.apply("w"), "w").chests.size() == 2);
+        check(!Files.exists(temp), "stale temp removed");
+
+        // вышли из мира раньше, чем память прочиталась
+        Store quick = new Store(saver, file);
+        quick.remember("w", chest("o", 3, 3, GEM), 0);
+        quick.close();
+        saver.flush();
+        check(MemoryFile.load(file.apply("w"), "w").chests.size() == 3, "closed before loaded: kept");
+
+        // забыть мир, пока он читается
+        Store forgetting = new Store(saver, file);
+        forgetting.forget("w", 100, 0);
+        forgetting.remember("w", chest("o", 9, 200, GEM), 1);
+        await(() -> forgetting.get("w", 2) != null);
+        saver.flush();
+        check(forgetting.loaded().chests.size() == 1 && MemoryFile.load(file.apply("w"), "w").chests.size() == 1, "forget while loading");
+
+        // прочитанное не делит объекты с тем, что ещё ждёт записи
+        Path held = dir.resolve("store-held.json");
+        try (var channel = java.nio.channels.FileChannel.open(dir.resolve("store-held.json.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             var lock = channel.lock()) {
+            Memory waiting = old.snapshot();
+            saver.submit(held, waiting);
+            Memory read = saver.load(held, "w").get();
+            check(read.chests.size() == 1 && read.chests.get(0) != waiting.chests.get(0), "load copies pending chests");
+        }
+        saver.flush();
+
+        // длинное название обрезается одинаково в записи и в стопке
+        String longName = "x".repeat(99) + "😀" + "y".repeat(20);
+        Stored stack = new Stored("minecraft:diamond", longName, 1);
+        Memory named = new Memory("w");
+        named.put(chest("o", 1, 1, stack));
+        Path n = dir.resolve("long.json");
+        check(MemoryFile.save(n, named), "save long name");
+        check(MemoryFile.load(n, "w").chests.get(0).items.get(0).matches(stack, longName), "long name still matches");
+    }
+
     public static void main(String[] args) throws Exception {
         // поиск
         check(Matcher.rank("ЕЛ", "minecraft:spruce_log", "Ёлка") == 1, "ё/е prefix");
@@ -140,11 +335,7 @@ public class LogicTest {
             world.clear(); broke.clear();
             world.put(new Pos(10, 64, 0), "chest");
             world.put(new Pos(11, 64, 0), "");
-            if (!single) {
-                settled(d, false);
-                check(two.missing && two.second() != null, "server, not broken: only hidden");
-                broke.add(new Pos(11, 64, 0));
-            }
+            // на сервере половину сломал другой игрок
             settled(d, single);
             check(d.chests.size() == 1 && two.second() == null && two.pos().equals(new Pos(10, 64, 0))
                     && two.stale && !two.missing && two.items.size() == 1, "half remains " + single);
@@ -200,20 +391,48 @@ public class LogicTest {
             check(files.noneMatch(p -> p.toString().endsWith(".tmp")), "no temp left");
         }
 
+        // половина пропала у другого игрока: запись находится и помечена
+        Memory half = new Memory("w");
+        half.put(pair(30, 1, GEM));
+        world.clear(); broke.clear();
+        world.put(new Pos(30, 64, 0), "");
+        world.put(new Pos(31, 64, 0), "chest");
+        settled(half, false);
+        var found = find(half, "алмаз", 0, RU);
+        check(found.size() == 1 && found.get(0).places().get(0).chest().stale
+                && half.chests.get(0).pos().equals(new Pos(31, 64, 0)), "surviving half stays findable");
+
         // 7: ключ мира
         check(Places.address("Play.Example.ORG:25565").equals("play.example.org"), "address case, port");
         check(Places.address("play.example.org.").equals("play.example.org"), "trailing dot");
         check(Places.address("play.example.org.:25565").equals("play.example.org"), "dot and port");
         check(Places.address("host:25566").equals("host:25566"), "other port kept");
         check(Places.address("[::1]:25565").equals("[::1]") && Places.address("::1").equals("::1"), "ipv6");
-        Path save = Files.createDirectory(dir.resolve("New World"));
-        String first = Places.singleplayer(save, "New World");
-        check(first.equals(Places.singleplayer(save, "New World")) && first.startsWith("New World#"), "stable marker");
-        Files.delete(save.resolve("hvoya_finder.id"));
-        Files.delete(save);
-        Files.createDirectory(save);
-        check(!first.equals(Places.singleplayer(save, "New World")), "recreated world differs");
-        check(Places.singleplayer(dir.resolve("nowhere/x"), "n").equals("n"), "cannot write marker");
+        check(Places.server("192.168.1.5:50123", true, "Vasya - World").equals(Places.server("192.168.1.9:61000", true, "Vasya - World")),
+                "LAN: port and address change, the key does not");
+        check(!Places.server("192.168.1.5:50123", true, "Vasya - Other").equals(Places.server("192.168.1.5:50123", true, "Vasya - World")), "LAN worlds differ");
+        check(Places.server("Play.Example.org:25565", false, "My server").equals("play.example.org"), "not LAN: address");
+        Path saves = Files.createDirectory(dir.resolve("saves")).toAbsolutePath();
+        Path save = Files.createDirectory(saves.resolve("New World"));
+        String first = Places.singleplayer(save);
+        check(first != null && first.equals(Places.singleplayer(save)), "stable marker");
+        Path moved = Files.move(save, saves.resolve("Renamed"));
+        check(first.equals(Places.singleplayer(moved)), "renamed folder keeps memory");
+        Path copy = Files.createDirectory(saves.resolve("Renamed copy"));
+        Files.copy(moved.resolve("hvoya_finder.id"), copy.resolve("hvoya_finder.id"));
+        String copied = Places.singleplayer(copy);
+        check(!copied.equals(first) && copied.equals(Places.singleplayer(copy)) && first.equals(Places.singleplayer(moved)),
+                "copy gets its own key");
+        Files.delete(moved.resolve("hvoya_finder.id"));
+        Files.delete(moved);
+        Files.createDirectory(moved);
+        check(!first.equals(Places.singleplayer(moved)), "recreated world differs");
+        check(Places.singleplayer(saves.resolve("nowhere/x")) == null, "cannot write marker: no key yet");
+        Path unreadable = Files.createDirectory(saves.resolve("Unreadable"));
+        Files.createDirectory(unreadable.resolve("hvoya_finder.id"));
+        check(Places.singleplayer(unreadable) == null, "cannot read marker: no other file");
+        Files.delete(unreadable.resolve("hvoya_finder.id"));
+        check(Places.singleplayer(unreadable) != null, "and read later");
 
         // чтение в потоке записи: после очереди и вместе с тем, что записать не вышло
         Saver reader = new Saver();
@@ -230,6 +449,8 @@ public class LogicTest {
         reader.flush();
         check(MemoryFile.load(blocked, "w").chests.size() == 1, "and written later");
 
+        store(dir.toAbsolutePath());
+
         // потолок
         Memory cap = new Memory("w");
         for (int i = 0; i < Memory.MAX_CHESTS; i++) cap.chests.add(chest("o", i, i + 10));
@@ -237,33 +458,7 @@ public class LogicTest {
         cap.put(chest("o", -1, 1_000_000));
         check(cap.at("o", new Pos(Memory.MAX_CHESTS - 1, 64, 0)) == null && cap.at("o", new Pos(0, 64, 0)) != null, "cap drops missing first");
 
-        // 2: окна с задержкой
-        Gate<String> gate = new Gate<>();
-        gate.click("A", 0);
-        check("A".equals(gate.take(5)) && gate.take(6) == null, "one click one window");
-        gate.click("A", 10); gate.click("B", 12);
-        check(gate.take(20) == null && gate.take(21) == null, "A then B: nothing");
-        gate.click("B", 30);
-        check("B".equals(gate.take(31)), "clear again");
-        gate.click("A", 40); gate.click("A", 42);
-        check("A".equals(gate.take(50)) && "A".equals(gate.take(51)) && gate.take(52) == null, "double click: both windows");
-        gate.click("A", 60); gate.click("B", 62);
-        check(gate.take(70) == null, "first of mixed");
-        gate.click("B", 75);
-        check(gate.take(80) == null, "still unclear");
-        check(gate.take(81) == null, "last one");
-        gate.click("A", 100); gate.other(101);
-        check(gate.take(105) == null, "something else in between");
-        gate.click("A", 200);
-        check(gate.take(200 + Gate.TIMEOUT + 1) == null, "timeout");
-        // ответ на A идёт восемь секунд, игрок за это время щёлкнул по B
-        gate.reset();
-        gate.click("A", 1000); gate.click("B", 1140);
-        check(gate.take(1160) == null && gate.take(1161) == null, "long lag: A not taken for B");
-        gate.foreign(400); gate.click("A", 405);
-        check(gate.take(410) == null, "entity window may come");
-        gate.click("A", 500);
-        check("A".equals(gate.take(505)), "later fine");
+        gates();
 
         check(Compass.arrow(0, 0, 5).equals("↑") && Compass.arrow(0, -5, 0).equals("→") && Compass.arrow(0, 5, 0).equals("←")
                 && Compass.arrow(0, 0, -5).equals("↓") && Compass.arrow(90, -5, 0).equals("↑") && Compass.arrow(-720, 0, 5).equals("↑"), "compass");

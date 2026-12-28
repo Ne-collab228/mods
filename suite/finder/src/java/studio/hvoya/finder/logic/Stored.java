@@ -9,6 +9,8 @@ import java.util.Objects;
  * вместо них ключ перевода, зелье и зачарования. Объект после создания не меняют.
  */
 public class Stored {
+    private static final int MAX_NAME = 100;
+
     public String id;
     /** Только то, что нельзя перевести: имя с наковальни, название книги, предмет от плагина. */
     public String name;
@@ -30,14 +32,22 @@ public class Stored {
 
     public Stored(String id, String name, String key, String potion, List<String> enchants, int count) {
         this.id = id;
-        this.name = name;
-        this.key = key;
-        this.potion = potion;
+        // Обрезаем здесь: у записи и у стопки из открытого окна названия должны совпадать.
+        this.name = cut(name);
+        this.key = cut(key);
+        this.potion = cut(potion);
         if (enchants != null && !enchants.isEmpty()) {
             this.enchants = new ArrayList<>(enchants);
             this.enchants.sort(null);
         }
         this.count = count;
+    }
+
+    private static String cut(String text) {
+        if (text == null || text.isEmpty()) return null;
+        if (text.length() <= MAX_NAME) return text;
+        // Половина суррогатной пары не переживёт запись в UTF-8.
+        return text.substring(0, Character.isHighSurrogate(text.charAt(MAX_NAME - 1)) ? MAX_NAME - 1 : MAX_NAME);
     }
 
     /** Одинаковые ли это предметы — без оглядки на количество и язык. */
@@ -55,6 +65,6 @@ public class Stored {
     public boolean matches(Stored stack, String stackName) {
         if (identity().equals(stack.identity())) return true;
         // Старая запись могла хранить готовое название зелья: сверяем по нему.
-        return plain() && !stack.plain() && name != null && id.equals(stack.id) && Objects.equals(name, stackName);
+        return plain() && !stack.plain() && name != null && id.equals(stack.id) && Objects.equals(name, cut(stackName));
     }
 }

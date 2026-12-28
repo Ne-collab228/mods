@@ -12,7 +12,9 @@
     "DisplayAccessor",
     "EntityAccessor",
     "GameModeMixin",
-    "TextDisplayAccessor"
+    "PacketListenerMixin",
+    "TextDisplayAccessor",
+    "UseItemOnPacketMixin"
   ],
   "injectors": {
     "defaultRequire": 1

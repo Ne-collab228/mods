@@ -9,7 +9,6 @@ import java.util.Objects;
 /** Запомненный контейнер. Двойной сундук — одна запись: главный блок и вторая половина. */
 public class Chest {
     public static final int MAX_KINDS = 54;
-    private static final int MAX_NAME = 100;
 
     public String dimension;
     /** Вид контейнера (chest, trapped, barrel, shulker): по нему узнаём его снова. null — любой. */
@@ -100,17 +99,12 @@ public class Chest {
                 Stored sum = merged.get(item.identity());
                 if (sum == null && merged.size() >= MAX_KINDS) continue;
                 long count = item.count + (sum == null ? 0L : sum.count);
-                Stored next = new Stored(item.id, cut(item.name), cut(item.key), cut(item.potion), item.enchants,
+                Stored next = new Stored(item.id, item.name, item.key, item.potion, item.enchants,
                         (int) Math.min(Integer.MAX_VALUE, count));
                 merged.put(item.identity(), next);
             }
         }
         return new ArrayList<>(merged.values());
-    }
-
-    private static String cut(String text) {
-        if (text == null || text.isEmpty()) return null;
-        return text.length() > MAX_NAME ? text.substring(0, MAX_NAME) : text;
     }
 
     boolean isValid() {
