@@ -29,8 +29,8 @@ import studio.hvoya.hud.screen.PositionScreen;
 
 public class HudMod extends HvoyaMod {
     /** Клавиши по умолчанию. */
-    private static final int KEY_SETTINGS = GLFW.GLFW_KEY_U;
-    private static final int KEY_TOGGLE = GLFW.GLFW_KEY_J;
+    private static final int KEY_SETTINGS = GLFW.GLFW_KEY_F9;
+    private static final int KEY_TOGGLE = GLFW.GLFW_KEY_F7;
 
     private HudConfig config;
     /** О каких вещах уже предупредили. */

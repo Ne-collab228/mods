@@ -25,7 +25,9 @@
 
 ## Клавиши
 
-Sorter R, O, I, K. HUD J, U. Finder Y, Z. Farmer V, B, H, N, M.
+Sorter ; ' , F10. HUD F7, F9. Finder O, End. Farmer V, точка, H, N, Home.
+
+Выбраны так, чтобы не пересекаться с картами Xaero, JourneyMap, JEI, REI, EMI и Iris.
 
 ## Как собрать и проверить
 

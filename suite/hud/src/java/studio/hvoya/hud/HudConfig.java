@@ -6,7 +6,7 @@ import studio.hvoya.hud.logic.Layout;
 
 /** Настройки. Лежат в config/hvoya_hud.json. */
 public class HudConfig {
-    /** Весь HUD: переключается клавишей J. */
+    /** Весь HUD: переключается клавишей F7. */
     public boolean visible = true;
     public boolean coords = true;
     public boolean otherDimension = true;

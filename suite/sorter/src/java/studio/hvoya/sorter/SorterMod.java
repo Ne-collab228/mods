@@ -42,10 +42,10 @@ public class SorterMod extends HvoyaMod {
         config = Config.load(ID, SorterConfig.class);
         config.clean();
         sorting = new Sorting(config);
-        sortKey = key("sort", GLFW.GLFW_KEY_R);
-        depositKey = key("deposit", GLFW.GLFW_KEY_O);
-        lockKey = key("lock", GLFW.GLFW_KEY_I);
-        key("settings", GLFW.GLFW_KEY_K, client -> open(settingsScreen(null)));
+        sortKey = key("sort", GLFW.GLFW_KEY_SEMICOLON);
+        depositKey = key("deposit", GLFW.GLFW_KEY_APOSTROPHE);
+        lockKey = key("lock", GLFW.GLFW_KEY_COMMA);
+        key("settings", GLFW.GLFW_KEY_F10, client -> open(settingsScreen(null)));
     }
 
     @Override
