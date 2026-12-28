@@ -28,14 +28,16 @@ neoForge {
             loadedMods = [mods.hvoya_farmer]
         }
         // Тест в настоящем клиенте: ./gradlew runTestFarm runTestWalk
+        // По сети, две игры сразу: ./gradlew runTestHost runTestJoin --parallel --configuration-cache
         // Мод берётся готовым jar из папки mods, как у игрока. Чужие моды: -PextraMods=<папка с jar>
-        ['Farm', 'Walk'].each { part ->
+        ['Farm', 'Walk', 'Host', 'Join'].each { part ->
             create("test$part") {
                 client()
                 sourceSet = sourceSets.gametest
                 loadedMods = [mods.hvoya_farmer_test]
                 gameDirectory = file("run/test$part")
                 systemProperty 'hvoya.test.part', part.toLowerCase()
+                programArguments.addAll '--username', part == 'Join' ? 'Guest' : 'Dev'
                 jvmArgument "-Xmx${project.findProperty('testMemory') ?: '1500M'}"
             }
         }
@@ -46,7 +48,7 @@ dependencies {
     gametestCompileOnly sourceSets.main.output
 }
 
-['Farm', 'Walk'].each { part ->
+['Farm', 'Walk', 'Host', 'Join'].each { part ->
     def prepare = tasks.register("prepareTest$part", Sync) {
         from tasks.named('jar')
         if (project.hasProperty('extraMods')) from(project.property('extraMods')) { include '*.jar' }

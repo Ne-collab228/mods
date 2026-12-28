@@ -5,8 +5,11 @@ import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,6 +57,8 @@ import studio.hvoya.farmer.screen.SettingsScreen;
 public class FarmerClientGameTest {
     /** Блок, в котором стоит игрок. Всё остальное задаётся смещением от него. */
     private static final BlockPos O = new BlockPos(0, 100, 0);
+    /** Имя второй игры в сетевом тесте, задано в build.gradle. */
+    private static final String GUEST = "Guest";
 
     private final List<String> failures = new ArrayList<>();
     private Game world;
@@ -105,10 +110,18 @@ public class FarmerClientGameTest {
                     // Отладочные клавиши работают только вместе с F3 и не мешают.
                     if (other != mine && !other.getName().startsWith("key.debug.")
                             && other.saveString().equals(mine.saveString())) {
-                        failures.add("клавиша " + mine.saveString() + " уже занята: " + other.getName());
+                        String busy = "клавиша " + mine.saveString() + " уже занята: " + other.getName();
+                        System.out.println("[FARMER TEST] " + busy);
+                        // Чужие моды могут занять что угодно; ошибка только совпадение с самой игрой.
+                        if (List.of("minecraft", "neoforge", "hvoya_farmer", "hvoya_farmer_test").containsAll(
+                                ModList.get().getMods().stream().map(mod -> mod.getModId()).toList())) {
+                            failures.add(busy);
+                        }
                     }
                 }
             }
+            check("костная мука не на B, даже если так сохранила прошлая версия",
+                    FarmerClient.BONE_MEAL.saveString().equals("key.keyboard.period"));
             // Настройки от прошлого запуска не должны влиять на проверку.
             FarmerConfig config = FarmerClient.FARMER.config();
             config.zones.clear();
@@ -124,17 +137,24 @@ public class FarmerClientGameTest {
         context.waitFor(client -> client.getOverlay() == null, 1200);
         modList(context);
 
-        openWorld(context);
         String part = System.getProperty("hvoya.test.part", "farm");
         System.out.println("[FARMER TEST] часть: " + part);
-        if (part.equals("walk")) {
-            walking(context);
+        if (part.equals("join")) {
+            join(context);
+            leave(context);
         } else {
-            farm(context);
-            zones(context);
-            screens(context);
+            openWorld(context);
+            switch (part) {
+                case "walk" -> walking(context);
+                case "host" -> host(context);
+                default -> {
+                    farm(context);
+                    zones(context);
+                    screens(context);
+                }
+            }
+            leave(context);
         }
-        leave(context);
 
         if (!failures.isEmpty()) throw new AssertionError("Провалено: " + String.join("; ", failures));
         System.out.println("[FARMER TEST] все проверки пройдены");
@@ -346,6 +366,68 @@ public class FarmerClientGameTest {
 
     /** Длинное поле с ямой воды посередине: мод обходит его сам, собирает, сажает и подбирает урожай. */
     private void walking(Game context) {
+        walkField();
+        command("clear @a");
+        command("item replace entity @a hotbar.0 with wheat_seeds 64");
+        command("tp @a 0.5 100 0.5 0 40");
+        context.waitTicks(30);
+        startWalking(context, false);
+        strayDrops();
+        context.waitTicks(20);
+        watchWalk(context);
+        checkField();
+    }
+
+    /** Держит мир для второй игры, которая подключается через сеть с задержкой (часть join). */
+    private void host(Game context) {
+        walkField();
+        // Свой игрок здесь лишний: не должен подбирать урожай.
+        command("gamemode spectator @a");
+        context.runOnClient(client -> {
+            client.getSingleplayerServer().setUsesAuthentication(false);
+            check("мир открыт для сети",
+                    client.getSingleplayerServer().publishServer(GameType.SURVIVAL, false, SlowLink.TARGET));
+        });
+        SlowLink.open();
+        waitPlayers(context, 2, 3000);
+        context.waitTicks(40);
+        command("gamemode survival " + GUEST);
+        command("tp " + GUEST + " 0.5 100 0.5 0 40");
+        strayDrops();
+        command("item replace entity " + GUEST + " hotbar.1 with bone_meal 16");
+        // Семена не в хотбаре: их надо достать через сеть. Они же знак второй игре, что всё готово.
+        command("item replace entity " + GUEST + " inventory.0 with wheat_seeds 64");
+        waitPlayers(context, 1, 2400);
+        checkField();
+    }
+
+    private void waitPlayers(Game context, int count, int limit) {
+        for (int i = 0; i < limit; i += 10) {
+            if (context.computeOnServer(server -> server.getPlayerList().getPlayerCount()) == count) return;
+            context.waitTicks(10);
+        }
+        throw new AssertionError("не дождались игроков: " + count);
+    }
+
+    private void join(Game context) {
+        for (int i = 0; !SlowLink.isOpen(); i++) {
+            if (i > 120) throw new AssertionError("вторая игра не открыла мир");
+            context.waitTicks(20);
+        }
+        String address = "127.0.0.1:" + SlowLink.PORT;
+        context.runOnClient(client -> ConnectScreen.startConnecting(client.screen, client,
+                ServerAddress.parseString(address), new ServerData("farm", address, ServerData.Type.OTHER), false, null));
+        context.waitFor(client -> client.player != null && client.screen == null
+                && client.player.getInventory().countItem(Items.WHEAT_SEEDS) > 0, 1200);
+        context.waitTicks(20);
+        startWalking(context, true);
+        watchWalk(context);
+        context.runOnClient(client -> check("костная мука потрачена (осталось "
+                + client.player.getInventory().countItem(Items.BONE_MEAL) + ")",
+                client.player.getInventory().countItem(Items.BONE_MEAL) == 0));
+    }
+
+    private void walkField() {
         clearField();
         for (int x = -4; x <= 4; x++) {
             for (int z = 5; z <= 16; z++) {
@@ -360,28 +442,30 @@ public class FarmerClientGameTest {
         set(0, 0, 6, Blocks.AIR.defaultBlockState());
         set(0, -1, 6, Blocks.WATER.defaultBlockState());
         command("kill @e[type=item]");
-        command("clear @a");
-        command("item replace entity @a hotbar.0 with wheat_seeds 64");
-        command("tp @a 0.5 100 0.5 0 40");
-        context.waitTicks(30);
+    }
 
-        FarmerConfig config = FarmerClient.FARMER.config();
-        String[] here = new String[1];
-        context.runOnClient(client -> {
-            here[0] = FarmerConfig.worldId(client);
-            config.zones.clear();
-            config.schemes.clear();
-            config.schemes.add(new Scheme("test_wheat", List.of("w")));
-            config.zones.add(Zone.of(here[0], O.offset(-2, -1, -1), O.offset(2, -1, 14), "test_wheat"));
-            config.onlyZones = true;
-            config.boneMeal = false;
-            config.walk = true;
-        });
-        // Урожай за краем зоны и в яме с водой тоже должен оказаться в инвентаре.
+    /** Урожай за краем зоны и в яме с водой тоже должен оказаться в инвентаре. */
+    private void strayDrops() {
         command("summon item -2.5 100 3.5 {Item:{id:\"minecraft:carrot\",count:1}}");
         command("summon item 3.6 100 9.5 {Item:{id:\"minecraft:potato\",count:1}}");
         command("summon item 0.5 100 6.5 {Item:{id:\"minecraft:beetroot\",count:1}}");
-        context.waitTicks(20);
+    }
+
+    private void startWalking(Game context, boolean boneMeal) {
+        FarmerConfig config = FarmerClient.FARMER.config();
+        context.runOnClient(client -> {
+            config.zones.clear();
+            config.schemes.clear();
+            config.schemes.add(new Scheme("test_wheat", List.of("w")));
+            config.zones.add(Zone.of(FarmerConfig.worldId(client), O.offset(-2, -1, -1), O.offset(2, -1, 14), "test_wheat"));
+            config.onlyZones = true;
+            config.boneMeal = boneMeal;
+            config.walk = true;
+        });
+    }
+
+    /** Включает мод, следит за ходьбой до конца обхода и выключает. */
+    private void watchWalk(Game context) {
         context.pressKey(FarmerClient.TOGGLE);
         boolean wet = false;
         float yaw = context.computeOnClient(client -> client.player.getYRot());
@@ -409,6 +493,14 @@ public class FarmerClientGameTest {
         check("идёт большими переходами, а не топчется (" + starts + ")", starts <= 40);
         context.takeScreenshot("walk-2-done");
 
+        check("в воду не заходил", !wet);
+
+        context.pressKey(FarmerClient.TOGGLE);
+        context.waitTicks(10);
+        context.runOnClient(client -> check("после выключения клавиша «вперёд» отпущена", !client.options.keyUp.isDown()));
+    }
+
+    private void checkField() {
         int ripe = 0;
         int empty = 0;
         for (int x = -2; x <= 2; x++) {
@@ -426,11 +518,6 @@ public class FarmerClientGameTest {
                 .peek(drop -> System.out.println("[FARMER TEST] лежит " + drop.getItem() + " в " + drop.position()))
                 .toList().size());
         check("весь урожай подобран (осталось куч: " + lying + ")", lying == 0);
-        check("в воду не заходил", !wet);
-
-        context.pressKey(FarmerClient.TOGGLE);
-        context.waitTicks(10);
-        context.runOnClient(client -> check("после выключения клавиша «вперёд» отпущена", !client.options.keyUp.isDown()));
     }
 
     /** x задаётся от середины экрана, в единицах интерфейса. */
