@@ -38,10 +38,11 @@ public class NeoForgeEntry {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
         //? end
         HvoyaMod mod = new __MOD_MAIN__();
-        mod.init();
+        // Моды создаются параллельно, а списки клавиш у игры общие: init ждёт этого события.
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
+            mod.init();
             //? if >=1.21.9
-            event.registerCategory(HvoyaMod.CATEGORY);
+            event.registerCategory(HvoyaMod.category());
             //? end
             mod.keys().forEach(event::register);
         });
@@ -73,7 +74,9 @@ public class NeoForgeEntry {
         //? else
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerBelow(
                 VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(),
-                new net.minecraft.resources.ResourceLocation("__MOD_ID__", "hud"),
+                // Строкой, а не ResourceLocation: второй вариант появился только в середине 20.2.
+                // Пространство имён добавляет загрузчик — это id мода.
+                "hud",
                 (gui, graphics, delta, width, height) -> HudHook.draw(graphics)));
         //? end
     }

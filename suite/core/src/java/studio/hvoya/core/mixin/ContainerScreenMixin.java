@@ -12,6 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import studio.hvoya.core.Containers;
+//? if !fabric
+import com.mojang.blaze3d.platform.InputConstants;
+//? end
 //? if >=1.21.9
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -47,22 +50,46 @@ public abstract class ContainerScreenMixin extends Screen {
     //? if >=1.21.9
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void __MOD_ID__$key(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (Containers.pressed(__MOD_ID__$view, mapping -> mapping.matches(event))) cir.setReturnValue(true);
+        if (Containers.key(__MOD_ID__$view, event.key(), mapping ->
+                //? if fabric
+                mapping.matches(event)
+                //? else
+                mapping.isActiveAndMatches(InputConstants.getKey(event))
+                //? end
+        )) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void __MOD_ID__$click(MouseButtonEvent event, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-        if (Containers.pressed(__MOD_ID__$view, mapping -> mapping.matchesMouse(event))) cir.setReturnValue(true);
+        if (Containers.pressed(__MOD_ID__$view, mapping ->
+                //? if fabric
+                mapping.matchesMouse(event)
+                //? else
+                mapping.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(event.button()))
+                //? end
+        )) cir.setReturnValue(true);
     }
     //? else
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void __MOD_ID__$key(int key, int scancode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
-        if (Containers.pressed(__MOD_ID__$view, mapping -> mapping.matches(key, scancode))) cir.setReturnValue(true);
+        if (Containers.key(__MOD_ID__$view, key, mapping ->
+                //? if fabric
+                mapping.matches(key, scancode)
+                //? else
+                mapping.isActiveAndMatches(InputConstants.getKey(key, scancode))
+                //? end
+        )) cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void __MOD_ID__$click(double x, double y, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (Containers.pressed(__MOD_ID__$view, mapping -> mapping.matchesMouse(button))) cir.setReturnValue(true);
+        if (Containers.pressed(__MOD_ID__$view, mapping ->
+                //? if fabric
+                mapping.matchesMouse(button)
+                //? else
+                mapping.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(button))
+                //? end
+        )) cir.setReturnValue(true);
     }
     //? end
 

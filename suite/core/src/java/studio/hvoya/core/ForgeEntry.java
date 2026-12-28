@@ -26,9 +26,11 @@ public class ForgeEntry {
                 () -> new IExtensionPoint.DisplayTest(() -> NetworkConstants.IGNORESERVERONLY, (a, b) -> true));
         if (FMLEnvironment.dist != Dist.CLIENT) return;
         HvoyaMod mod = new __MOD_MAIN__();
-        mod.init();
-        FMLJavaModLoadingContext.get().getModEventBus()
-                .addListener((RegisterKeyMappingsEvent event) -> mod.keys().forEach(event::register));
+        // Моды создаются параллельно, а списки клавиш у игры общие: init ждёт этого события.
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((RegisterKeyMappingsEvent event) -> {
+            mod.init();
+            mod.keys().forEach(event::register);
+        });
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((client, parent) -> mod.settingsScreen(parent)));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {

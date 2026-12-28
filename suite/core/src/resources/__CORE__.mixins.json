@@ -11,6 +11,7 @@
     "RecipeBookAccessor",
 //? end
     "ContainerScreenAccessor",
+    "KeyRepeatMixin",
     "ContainerScreenMixin"
   ],
   "injectors": { "defaultRequire": 1 }

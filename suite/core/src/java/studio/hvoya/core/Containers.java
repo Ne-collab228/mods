@@ -2,6 +2,7 @@ package studio.hvoya.core;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -73,7 +74,25 @@ public final class Containers {
         }
     }
 
+    /** Клавиша, первое нажатие которой забрал мод: игре не достаются и её повторы. */
+    private static int taken = Integer.MIN_VALUE;
+    private static boolean repeat;
+
     private Containers() {
+    }
+
+    /** Действие клавиатуры, которое сейчас разбирает игра. */
+    public static void keyAction(int action) {
+        repeat = action == InputConstants.REPEAT;
+    }
+
+    /** Нажатие клавиши в окне. Автоповтор до мода не доходит. */
+    public static boolean key(View view, int code, Predicate<KeyMapping> pressed) {
+        if (repeat) return view != null && code == taken;
+        boolean used = pressed(view, pressed);
+        if (used) taken = code;
+        else if (code == taken) taken = Integer.MIN_VALUE;
+        return used;
     }
 
     public static View opened(AbstractContainerScreen<?> screen, View view, Consumer<AbstractWidget> adder) {

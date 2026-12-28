@@ -21,15 +21,26 @@ import net.minecraftforge.fml.loading.FMLPaths;
 
 /** Основа мода. Наследник переопределяет только то, что ему нужно. */
 public abstract class HvoyaMod {
+    // Заводится при первом обращении, а не при загрузке класса: NeoForge создаёт моды параллельно,
+    // а список разделов у игры на это не рассчитан.
     //? if >=1.21.9
-    static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
-            //? if >=1.21.11
-            net.minecraft.resources.Identifier.fromNamespaceAndPath("__MOD_ID__", "main"));
-            //? else
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("__MOD_ID__", "main"));
-            //? end
+    private static KeyMapping.Category category;
+
+    static KeyMapping.Category category() {
+        if (category == null) {
+            category = KeyMapping.Category.register(
+                    //? if >=1.21.11
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("__MOD_ID__", "main"));
+                    //? else
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("__MOD_ID__", "main"));
+                    //? end
+        }
+        return category;
+    }
     //? else
-    static final String CATEGORY = "key.category.__MOD_ID__.main";
+    static String category() {
+        return "key.category.__MOD_ID__.main";
+    }
     //? end
 
     private static HvoyaMod instance;
@@ -59,7 +70,7 @@ public abstract class HvoyaMod {
         tick(client);
     }
 
-    /** Вызывается один раз при запуске: здесь читают настройки и заводят клавиши. */
+    /** Вызывается один раз при запуске, до первого тика: здесь читают настройки и заводят клавиши. */
     protected void init() {
     }
 
@@ -107,7 +118,7 @@ public abstract class HvoyaMod {
                 //? else
                 InputConstants.Type.KEYSYM,
                 //? end
-                Keys.fromGlfw(glfwCode), CATEGORY);
+                Keys.fromGlfw(glfwCode), category());
         keys.add(key);
         return key;
     }

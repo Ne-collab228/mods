@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -48,11 +49,19 @@ public final class Config {
         return fallback.get();
     }
 
-    public static void save(String name, Object value) {
+    /** Сначала во временный файл: если игра упадёт на записи, прежние настройки останутся целыми. */
+    public static synchronized void save(String name, Object value) {
         Path file = file(name);
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, GSON.toJson(value), StandardCharsets.UTF_8);
+            // Номер процесса: два окна игры не должны писать в один временный файл.
+            Path written = file.resolveSibling(name + "." + ProcessHandle.current().pid() + ".tmp");
+            Files.writeString(written, GSON.toJson(value), StandardCharsets.UTF_8);
+            try {
+                Files.move(written, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(written, file, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException e) {
             System.err.println("[__MOD_NAME__] не удалось сохранить " + file + ": " + e);
         }

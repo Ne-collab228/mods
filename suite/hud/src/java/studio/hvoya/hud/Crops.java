@@ -17,6 +17,19 @@ import studio.hvoya.hud.logic.PendingBreaks;
 
 /** Что считается урожаем. world — блоки мира по месту: в игре это level::getBlockState. */
 public final class Crops {
+    // В 1.20.3 у этих полей сменились внутренние имена Fabric: на 1.20.2 их берут из реестра по id.
+    //? if >=1.20.2 && <1.20.5
+    private static final net.minecraft.world.level.block.Block PUMPKIN = block("pumpkin");
+    private static final net.minecraft.world.level.block.Block MELON = block("melon");
+
+    private static net.minecraft.world.level.block.Block block(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation(id));
+    }
+    //? else
+    private static final net.minecraft.world.level.block.Block PUMPKIN = Blocks.PUMPKIN;
+    private static final net.minecraft.world.level.block.Block MELON = Blocks.MELON;
+    //? end
+
     private Crops() {
     }
 
@@ -41,7 +54,7 @@ public final class Crops {
         if (state.is(Blocks.PITCHER_CROP)) return state.getValue(PitcherCropBlock.AGE) >= 4;
         // Выросший факелоцвет — уже обычный цветок; урожай только тот, что стоит на грядке.
         if (state.is(Blocks.TORCHFLOWER)) return world.apply(pos.below()).is(Blocks.FARMLAND);
-        return state.is(Blocks.PUMPKIN) || state.is(Blocks.MELON);
+        return state.is(PUMPKIN) || state.is(MELON);
     }
 
     /** Что растёт на месте, где сломали растение broken. */
@@ -69,7 +82,7 @@ public final class Crops {
 
     /** Эти блоки игрок может поставить сам, и тогда это не урожай. */
     public static boolean placeable(BlockState state) {
-        return state.is(Blocks.PUMPKIN) || state.is(Blocks.MELON) || state.is(Blocks.TORCHFLOWER);
+        return state.is(PUMPKIN) || state.is(MELON) || state.is(Blocks.TORCHFLOWER);
     }
 
     /** У тростника урожай — всё выше нижнего блока: сломанный и те, что осыплются следом. */

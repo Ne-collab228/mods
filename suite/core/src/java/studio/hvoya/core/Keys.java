@@ -6,14 +6,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * Моды везде пользуются кодами GLFW. С 26.3 игра перешла на SDL, где коды клавиш и кнопок мыши другие:
- * перевод делается здесь.
+ * перевод делается здесь. Чего нет в таблице, то неизвестно: чужой код значил бы другую клавишу.
  */
 final class Keys {
     private Keys() {
     }
 
     //? if >=26.3
-    /** Пары «код GLFW — код игры». Остальные клавиши проходят как есть. */
+    /** Пары «код GLFW — код игры». */
     private static final int[][] CODES = {
         {32, InputConstants.KEY_SPACE},
         {39, InputConstants.KEY_APOSTROPHE},
@@ -113,8 +113,10 @@ final class Keys {
         for (int[] pair : CODES) {
             if (pair[0] == code) return pair[1];
         }
-        //? end
+        return InputConstants.UNKNOWN.getValue();
+        //? else
         return code;
+        //? end
     }
 
     static int toGlfw(int code) {
@@ -122,8 +124,10 @@ final class Keys {
         for (int[] pair : CODES) {
             if (pair[1] == code) return pair[0];
         }
-        //? end
+        return -1;
+        //? else
         return code;
+        //? end
     }
 
     /** Кнопка мыши: 0 — левая, 1 — правая, 2 — средняя. */

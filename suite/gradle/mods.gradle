@@ -78,12 +78,14 @@ modNames.each { mod ->
                                         modmenu: ["studio.hvoya.${mod}.core.ModMenuEntry".toString()]],
                         mixins       : mixins,
                         depends      : [fabricloader: '>=0.15.0', minecraft: target.minecraft,
-                                        java: ">=${target.java}".toString(), 'fabric-api': '*'],
+                                        java: ">=${target.java}".toString(), 'fabric-api': target.fabricApiMin ? ">=${target.fabricApiMin}".toString() : '*'],
                         suggests     : [modmenu: '*'],
                 ])), 'UTF-8')
             } else {
                 boolean old = loader == 'forge'
-                def range = "[${target.minecraft[0]},${target.minecraft[-1]}]"
+                // Диапазон с одинаковыми границами загрузчик 1.20.1 не разбирает и падает: один выпуск пишется «[x]».
+                def range = target.minecraft.size() == 1 ? "[${target.minecraft[0]}]"
+                        : "[${target.minecraft[0]},${target.minecraft[-1]}]"
                 def toml = """\
 modLoader = "javafml"
 loaderVersion = "[1,)"
@@ -101,9 +103,11 @@ description = '''${info.descriptionRu}
 ${info.descriptionEn}'''
 """
                 if (!old) mixins.each { toml += "\n[[mixins]]\nconfig = \"$it\"\n" }
-                [[old ? 'forge' : 'neoforge', '[1,)'], ['minecraft', range]].each { dep ->
+                // NeoForge 20.2 и 20.3 читают mandatory, а не type; 20.4 — наоборот. Лишнее поле не мешает.
+                boolean both = !old && target.mc == '1.20.4'
+                [[old ? 'forge' : 'neoforge', old ? '[1,)' : "[${target.neoforgeMin},)"], ['minecraft', range]].each { dep ->
                     toml += "\n[[dependencies.${info.id}]]\nmodId = \"${dep[0]}\"\n" +
-                            (old ? 'mandatory = true\n' : 'type = "required"\n') +
+                            (old || both ? 'mandatory = true\n' : '') + (old ? '' : 'type = "required"\n') +
                             "versionRange = \"${dep[1]}\"\nordering = \"NONE\"\nside = \"CLIENT\"\n"
                 }
                 def metaInf = new File(out, 'META-INF')
@@ -111,6 +115,12 @@ ${info.descriptionEn}'''
                 // До 1.20.5 файл назывался mods.toml.
                 new File(metaInf, target.mc.startsWith('1.20') && target.mc != '1.20.6' ? 'mods.toml' : 'neoforge.mods.toml')
                         .setText(toml, 'UTF-8')
+                // До 1.20.4 без pack.mcmeta загрузчик не читает из jar ни названий, ни значка, ни переводов.
+                if (target.pack) {
+                    def pack = [description: info.name, pack_format: target.pack[0]]
+                    if (target.pack[-1] != target.pack[0]) pack.supported_formats = [target.pack[0], target.pack[-1]]
+                    new File(out, 'pack.mcmeta').setText(JsonOutput.toJson([pack: pack]), 'UTF-8')
+                }
             }
         }
     }
