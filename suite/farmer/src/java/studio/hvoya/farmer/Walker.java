@@ -16,7 +16,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,8 +31,6 @@ import studio.hvoya.core.HvoyaMod;
 final class Walker {
     private static final int STUCK_TICKS = 30;
     private static final int CHECK_EVERY = 10;
-    /** Градусов за тик: полный разворот занимает около половины секунды. */
-    private static final float TURN_SPEED = 18;
     static final Set<Item> CROPS = Set.of(
             Items.WHEAT, Items.WHEAT_SEEDS, Items.CARROT, Items.POTATO, Items.POISONOUS_POTATO, Items.BEETROOT,
             Items.BEETROOT_SEEDS, Items.NETHER_WART, Items.SUGAR_CANE, Items.MELON_SLICE, Items.PUMPKIN);
@@ -99,9 +96,8 @@ final class Walker {
 
     /** Поворачивает к точке. Возвращает true, когда уже можно шагать и не описывать дугу. */
     static boolean turn(LocalPlayer player, double x, double z) {
-        float wanted = (float) Math.toDegrees(Math.atan2(-(x - player.getX()), z - player.getZ()));
-        float turn = Mth.wrapDegrees(wanted - player.getYRot());
-        player.setYRot(player.getYRot() + Mth.clamp(turn, -TURN_SPEED, TURN_SPEED));
+        float turn = Follower.away(player.getYRot(), player.getX(), player.getZ(), x, z);
+        player.setYRot(Follower.turned(player.getYRot(), player.getX(), player.getZ(), x, z));
         return Math.abs(turn) < 45;
     }
 

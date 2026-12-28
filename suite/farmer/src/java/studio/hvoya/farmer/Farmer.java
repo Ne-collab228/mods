@@ -507,8 +507,8 @@ public class Farmer {
                     && !level.getBlockState(pos.below(2)).is(Blocks.SUGAR_CANE);
         }
         // Тыкву и арбуз берём только те, что выросли на стебле, постройки не трогаем.
-        if (block == Blocks.MELON) return hasStem(pos, Blocks.ATTACHED_MELON_STEM);
-        if (block == Blocks.PUMPKIN) return hasStem(pos, Blocks.ATTACHED_PUMPKIN_STEM);
+        if (block == Compat.MELON) return hasStem(pos, Compat.ATTACHED_MELON_STEM);
+        if (block == Compat.PUMPKIN) return hasStem(pos, Compat.ATTACHED_PUMPKIN_STEM);
         return false;
     }
 

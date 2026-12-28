@@ -30,12 +30,9 @@ final class Trip {
     private static final int CELLS = 40000;
     /** Клеток за тик: прямая дорога находится сразу, безнадёжный поиск растягивается на несколько секунд. */
     private static final int PER_TICK = 256;
-    private static final int STUCK_TICKS = 30;
     private static final int REPLANS = 3;
     private static final int TIMEOUT = 2400;
     private static final int DOOR_WAIT = 30;
-    /** Дальше этого от следующей клетки — значит, нас снесло с дороги. */
-    private static final double LOST = 16;
 
     private final Legs legs;
     /** null — никуда не идём. */
@@ -43,15 +40,14 @@ final class Trip {
     private ToIntFunction<Route.Cell> estimate;
     private boolean suspended;
     private Route.Search search;
-    private List<Route.Cell> path;
-    /** Клетка, из которой начинается path. */
+    /** Клетка, из которой начат поиск. */
     private Route.Cell origin;
     private LevelGrid grid;
-    private int next;
-    private int stuck;
+    /** null — дорогу ещё не нашли. */
+    private Follower follower;
+    /** Неудачи подряд: после пройденного отрезка счёт начинается заново. */
     private int replans;
     private int age;
-    private Vec3 lastPosition = Vec3.ZERO;
     private final Set<BlockPos> blocked = new HashSet<>();
     private final Map<BlockPos, Integer> clicks = new HashMap<>();
     private int doorWait;
@@ -70,7 +66,7 @@ final class Trip {
         estimate = newEstimate;
         suspended = false;
         search = null;
-        path = null;
+        follower = null;
         replans = 0;
         age = 0;
         doorWait = 0;
@@ -83,7 +79,7 @@ final class Trip {
         if (goal == null) return;
         legs.release();
         search = null;
-        path = null;
+        follower = null;
         doorWait = 0;
     }
 
@@ -100,7 +96,7 @@ final class Trip {
         if (goal != null) legs.release();
         goal = null;
         search = null;
-        path = null;
+        follower = null;
     }
 
     /** Мир сменился: чужие двери больше не наши. */
@@ -112,7 +108,7 @@ final class Trip {
         legs.release();
         goal = null;
         search = null;
-        path = null;
+        follower = null;
         return result;
     }
 
@@ -122,7 +118,7 @@ final class Trip {
         suspended = false;
         if (++age > TIMEOUT) return finish(client, Homing.Step.FAILED);
         Route.Cell feet = cell(player);
-        if (path == null) {
+        if (follower == null) {
             legs.release();
             if (search == null) {
                 grid = new LevelGrid(level, blocked);
@@ -130,42 +126,18 @@ final class Trip {
                 search = new Route.Search(grid, feet, goal, estimate, RANGE, CELLS);
             }
             if (!search.step(PER_TICK)) return Homing.Step.WALKING;
-            path = search.path();
+            List<Route.Cell> path = search.path();
             search = null;
             if (path == null) return finish(client, Homing.Step.FAILED);
-            next = 0;
-            stuck = 0;
+            if (path.isEmpty()) return finish(client, Homing.Step.ARRIVED);
+            follower = new Follower(grid, path, origin);
         }
-        if (path.isEmpty()) return finish(client, Homing.Step.ARRIVED);
         // В прыжке и в падении высота между клетками: ждём земли, но продолжаем шагать.
         boolean grounded = player.onGround();
-
-        next = Route.aim(grid, path, next, player.getX(), feet.y(), player.getZ());
-        Route.Cell target = path.get(next);
-        boolean last = next == path.size() - 1;
-        // У двери и в конце пути встаём точнее: в проёме мало места.
-        boolean precise = last || grid.door(target) != Route.Axis.NONE
-                || !last && grid.door(path.get(next + 1)) != Route.Axis.NONE;
-        if (grounded && feet.y() == target.y() && distance(player, target) < (precise ? 0.2 : 0.35)) {
-            if (last) return finish(client, Homing.Step.ARRIVED);
-            target = path.get(++next);
-        }
-        // Путь мог измениться, а игрока могли столкнуть: проверяем каждый тик с настоящего места.
-        if (grounded || player.isInWater()) {
-            int course = Route.course(grid, path, origin, next, player.getX(), feet, player.getZ());
-            if (course == -1) return replan(client);
-            if (course == Route.RECENTER) {
-                target = feet;
-            } else {
-                next = course;
-                target = path.get(next);
-            }
-        }
-        double distance = distance(player, target);
-        // Снесло в сторону или блоки изменились: дорога устарела.
-        if (grounded && (distance > LOST || Math.abs(target.y() - feet.y()) > 1 || !grid.stand(target))) {
-            return replan(client);
-        }
+        Route.Cell target = follower.step(player.getX(), player.getZ(), feet, grounded || player.isInWater());
+        if (follower.arrived()) return finish(client, Homing.Step.ARRIVED);
+        if (target == null) return replan(client);
+        double distance = Follower.distance(player.getX(), player.getZ(), target);
 
         boolean facing = Walker.turn(player, target.x() + 0.5, target.z() + 0.5);
         if (grid.door(target) != Route.Axis.NONE && distance < 1.6) {
@@ -178,17 +150,12 @@ final class Trip {
         boolean jump = facing && grounded && distance < 1.3 && grid.height(target) - player.getY() > 0.6
                 && !grid.ramp(feet, target);
         legs.press(facing && (grounded || distance >= 0.3 || target.y() >= feet.y()), jump);
-        Vec3 position = player.position();
-        stuck = facing && position.distanceToSqr(lastPosition) < 0.0004 ? stuck + 1 : 0;
-        lastPosition = position;
-        return stuck > STUCK_TICKS ? replan(client) : Homing.Step.WALKING;
-    }
-
-    private static double distance(LocalPlayer player, Route.Cell cell) {
-        return Math.hypot(cell.x() + 0.5 - player.getX(), cell.z() + 0.5 - player.getZ());
+        boolean stuck = follower.stuck(facing, player.getX(), player.getY(), player.getZ());
+        return stuck ? replan(client) : Homing.Step.WALKING;
     }
 
     private Homing.Step replan(Minecraft client) {
+        if (follower.progressed()) replans = 0;
         if (++replans > REPLANS) return finish(client, Homing.Step.FAILED);
         pause();
         return Homing.Step.WALKING;

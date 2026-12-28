@@ -13,8 +13,8 @@ public enum Plant {
     CARROT('c', Items.CARROT, Blocks.CARROTS),
     POTATO('p', Items.POTATO, Blocks.POTATOES),
     BEETROOT('b', Items.BEETROOT_SEEDS, Blocks.BEETROOTS),
-    PUMPKIN('u', Items.PUMPKIN_SEEDS, Blocks.PUMPKIN_STEM),
-    MELON('m', Items.MELON_SEEDS, Blocks.MELON_STEM),
+    PUMPKIN('u', Compat.PUMPKIN_SEEDS, Compat.PUMPKIN_STEM),
+    MELON('m', Compat.MELON_SEEDS, Compat.MELON_STEM),
     CANE('s', Items.SUGAR_CANE, Blocks.SUGAR_CANE),
     WART('n', Items.NETHER_WART, Blocks.NETHER_WART);
 
