@@ -23,11 +23,20 @@ public final class Scenarios {
         switch (name) {
             case "menu" -> Menu.run(game);
             case "sorter" -> Sorter.run(game);
+            case "sorter-twice" -> Sorter.twiceAgain(game);
             case "hud" -> Hud.run(game);
             case "finder" -> Finder.run(game);
             case "farmer" -> Farmer.run(game);
+            case "farmer-more" -> Farmer.more(game);
+            case "farmer-home" -> Farmer.homeAgain(game);
+            case "farmer-fields" -> Farmer.fieldsScenario(game);
+            case "farmer-long" -> Farmer.longScenario(game);
+            // Один переход почти на всю дальность, для разбора.
+            case "farmer-61" -> Farmer.longScenario(game, new int[][] {{0, -50}}, false);
             case "together" -> Together.run(game);
             case "hud-restart" -> Hud.restart(game);
+            case "upgrade-old" -> Upgrade.old(game);
+            case "upgrade-new" -> Upgrade.fresh(game);
             default -> game.check(false, "неизвестный сценарий: " + name);
         }
     }

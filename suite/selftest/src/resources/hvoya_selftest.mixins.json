@@ -3,6 +3,10 @@
   "minVersion": "0.8",
   "package": "studio.hvoya.selftest.mixin",
   "compatibilityLevel": "JAVA_17",
+//? if forge
+  "client": ["KeyboardInvoker", "MouseInvoker", "TextSpyMixin", "EditBoxSpyMixin", "OverlaySpyMixin"],
+//? else
   "client": ["KeyboardInvoker", "MouseInvoker", "TextSpyMixin", "EditBoxSpyMixin"],
+//? end
   "injectors": {"defaultRequire": 1}
 }

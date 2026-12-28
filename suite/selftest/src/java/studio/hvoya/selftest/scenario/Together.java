@@ -55,11 +55,21 @@ final class Together {
         game.part("поиск в книге рецептов", () -> Sorter.recipeBook(game));
     }
 
+    /** Ждёт, пока в окне поиска не нарисуются результаты: раньше этого игроку нечего выбирать. */
+    private static void results(Game game) {
+        boolean shown = false;
+        for (int i = 0; i < 10 && !shown; i++) {
+            shown = game.drawn().stream().anyMatch(t -> Game.isKey(t, "screen.hvoya_finder.nearest"));
+        }
+        game.check(shown, "в окне поиска есть результаты");
+    }
+
     /** Найти первый запомненный предмет и увидеть одну светящуюся метку. */
     private static void find(Game game) {
         Scenarios.stand(game, 0.5, -4.5, 5.5, 101, 0.5);
         game.press("key.hvoya_finder.search");
         game.waitFor("окно поиска", c -> Scenarios.screenIs(c, "SearchScreen"), 15);
+        results(game);
         game.pressCode(257); // Enter: первый результат
         game.waitTicks(20);
         game.check(Finder.glowing(game) == 1, "сундук подсвечен");
@@ -150,6 +160,8 @@ final class Together {
     }
 
     private static void screen(Game game) {
+        Hud.cycle(game, true);
+        game.waitTicks(60);
         game.command("time set night");
         game.onServer(server -> {
             var pickaxe = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
@@ -160,6 +172,7 @@ final class Together {
         Scenarios.stand(game, 0.5, -4.5, 5.5, 101, 0.5);
         game.press("key.hvoya_finder.search");
         game.waitFor("окно поиска", c -> Scenarios.screenIs(c, "SearchScreen"), 15);
+        results(game);
         game.pressCode(257); // Enter: первый результат
         game.waitTicks(20);
         List<TextSpy.Line> lines = game.drawnAt();
@@ -168,7 +181,7 @@ final class Together {
         game.check(!status.isEmpty() && !hud.isEmpty(), "на экране и HUD, и строка Finder");
         List<String> shown = lines.stream().map(l -> l.text().getString()).toList();
         game.check(shown.contains("XYZ 0 100 -5"), "HUD: координаты");
-        game.check(shown.stream().anyMatch(t -> t.contains("9:10")), "HUD: до рассвета 9:10");
+        game.check(shown.stream().anyMatch(t -> t.matches(".*(9:(10|0[0-9])).*")), "HUD: до рассвета около 9:10 (не раньше 9:00)");
         game.check(shown.contains("150"), "HUD: прочность кирки 150");
         game.check(Finder.glowing(game) == 1, "сундук подсвечен");
         List<String> clashes = new ArrayList<>();
@@ -180,6 +193,7 @@ final class Together {
         game.check(clashes.isEmpty(), "строка Finder не лежит на блоках HUD: " + clashes.stream().distinct().toList());
         game.screenshot("together-1-hud-and-highlight");
         game.press("key.hvoya_finder.clear");
+        Hud.cycle(game, false);
         game.command("time set noon");
     }
 

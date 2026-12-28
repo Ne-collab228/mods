@@ -30,7 +30,16 @@ public final class TextSpy {
         }
     }
 
+    /** Последняя строка над хотбаром и когда её поставили (только там, где её не поймать при рисовании). */
+    private static Component overlay;
+    private static long overlayAt;
+
     private TextSpy() {
+    }
+
+    public static void said(Component text) {
+        overlay = text;
+        overlayAt = System.nanoTime();
     }
 
     /** x, y — уже на экране; scale — масштаб, с которым рисуют. */
@@ -47,6 +56,10 @@ public final class TextSpy {
 
     static List<Line> stop() {
         on = false;
+        // Строка держится на экране три секунды.
+        if (overlay != null && System.nanoTime() - overlayAt < 3_000_000_000L) {
+            SEEN.add(new Line(overlay, 0, 0, 0, 0));
+        }
         return List.copyOf(SEEN);
     }
 }

@@ -253,7 +253,13 @@ public final class Game {
             var source = server.createCommandSourceStack();
             var parsed = server.getCommands().getDispatcher().parse(command, source);
             if (parsed.getReader().canRead()) throw new AssertionError("команда не разобрана: " + command);
-            server.getCommands().performPrefixedCommand(source, command);
+            // Не performPrefixedCommand: в 1.20.2 у него другая подпись, а jar общий на 1.20.2–1.20.4.
+            try {
+                server.getCommands().getDispatcher().execute(parsed);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                // Как из консоли: «некого убирать» и подобное — не ошибка теста.
+                System.out.println("[SELFTEST] команда «" + command + "»: " + e.getMessage());
+            }
         });
     }
 
@@ -335,6 +341,53 @@ public final class Game {
         waitTicks(3);
     }
 
+    public static String rule(String before, String now) {
+        return Compat.rule(before, now);
+    }
+
+    public static String lock() {
+        return Compat.lock();
+    }
+
+    /** Назначает клавише «Ctrl+X»; false — загрузчик так не умеет. */
+    public boolean bindCtrlX(String name) {
+        return client(c -> Compat.bindCtrlX(need(c, name)));
+    }
+
+    /** Возвращает клавише назначение по умолчанию. */
+    public void resetKey(String name) {
+        onClient(c -> {
+            KeyMapping key = need(c, name);
+            Compat.resetKey(key);
+            KeyMapping.resetMapping();
+        });
+    }
+
+    /** Держит клавишу: нажатие, несколько повторов от клавиатуры и отпускание. */
+    public void holdWithRepeats(String name, int repeats) {
+        String saved = client(c -> need(c, name).saveString());
+        int code = InputConstants.getKey(saved).getValue();
+        int scancode = GLFW.glfwGetKeyScancode(code);
+        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_PRESS));
+        for (int i = 0; i < repeats; i++) {
+            waitTick();
+            onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_REPEAT));
+        }
+        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_RELEASE));
+        waitTicks(3);
+    }
+
+    /** Два щелчка «использовать», которые игра разберёт в один тик: так бывает при подлагивании. */
+    public void useTwiceAtOnce() {
+        String saved = client(c -> need(c, "key.use").saveString());
+        InputConstants.Key bound = InputConstants.getKey(saved);
+        onClient(c -> {
+            KeyMapping.click(bound);
+            KeyMapping.click(bound);
+        });
+        waitTicks(3);
+    }
+
     public static String chestBoatId() {
         return Compat.chestBoatId();
     }
@@ -367,6 +420,9 @@ public final class Game {
     public void move(double x, double y) {
         onClient(c -> Compat.mouse(c, x, y));
         waitTicks(8);
+        // Под нагрузкой игра догоняет тики без кадров, а ячейку под мышью она узнаёт только при рисовании.
+        long drawn = System.nanoTime() + 700_000_000L;
+        while (System.nanoTime() < drawn) waitTick();
     }
 
     public void click(double x, double y) {
@@ -509,6 +565,24 @@ public final class Game {
         }
     }
 
+    /** Сколько ярких точек снимка внутри надписи (окно 1280×720 при масштабе 2). */
+    public int bright(File file, TextSpy.Line line) {
+        double scale = client(c -> (double) c.getWindow().getGuiScale());
+        try {
+            BufferedImage image = ImageIO.read(file);
+            int count = 0;
+            for (int x = (int) (line.x1() * scale); x < line.x2() * scale && x < image.getWidth(); x++) {
+                for (int y = (int) (line.y1() * scale); y < line.y2() * scale && y < image.getHeight(); y++) {
+                    int p = image.getRGB(x, y);
+                    if (Math.max(p >> 16 & 255, Math.max(p >> 8 & 255, p & 255)) > 220) count++;
+                }
+            }
+            return count;
+        } catch (IOException e) {
+            throw new AssertionError("не прочитать снимок " + file + ": " + e);
+        }
+    }
+
     /** Есть ли в квадрате 3×3 вокруг точки снимка цвет rgb. */
     public boolean near(File file, int px, int py, int rgb) {
         try {
@@ -606,6 +680,12 @@ public final class Game {
 
     /** Возвращается в единственный мир через список миров. */
     public void enterWorld() {
+        enterWorldNow();
+        waitTicks(20);
+    }
+
+    /** То же, но без паузы после загрузки. */
+    public void enterWorldNow() {
         clickButton("menu.singleplayer");
         waitFor("список миров", c -> c.screen instanceof SelectWorldScreen, 20);
         waitTicks(20);
@@ -619,6 +699,6 @@ public final class Game {
             }
             click(client(c -> c.getWindow().getGuiScaledWidth()) / 2.0, y);
         }
-        waitForWorld();
+        waitFor("мир загрузился", c -> c.player != null && c.level != null && c.screen == null && c.getOverlay() == null, 150);
     }
 }

@@ -126,6 +126,61 @@ public final class Compat {
         //? end
     }
 
+    /** Имя правила игры: с 1.21.11 они записываются иначе. */
+    static String rule(String before, String now) {
+        //? if >=1.21.11
+        return now;
+        //? else
+        return before;
+        //? end
+    }
+
+    /** Замок на сундуке для «data merge»: открыть пустой рукой нельзя. */
+    static String lock() {
+        //? if >=1.21.2
+        return "{lock:{items:\"minecraft:nether_star\"}}";
+        //? else
+        return "{Lock:\"secret\"}";
+        //? end
+    }
+
+    /** Назначает «Ctrl+X»; false — у клавиш этого загрузчика модификаторов нет (Fabric). */
+    static boolean bindCtrlX(net.minecraft.client.KeyMapping key) {
+        //? if fabric
+        return false;
+        //? else
+        return ctrlX(key);
+        //? end
+    }
+
+    static void resetKey(net.minecraft.client.KeyMapping key) {
+        //? if neoforge
+        key.setKeyModifierAndCode(net.neoforged.neoforge.client.settings.KeyModifier.NONE, key.getDefaultKey());
+        //? elif forge
+        key.setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier.NONE, key.getDefaultKey());
+        //? else
+        key.setKey(key.getDefaultKey());
+        //? end
+    }
+
+    //? if neoforge
+    private static boolean ctrlX(net.minecraft.client.KeyMapping key) {
+        key.setKeyModifierAndCode(net.neoforged.neoforge.client.settings.KeyModifier.CONTROL,
+                com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.x"));
+        net.minecraft.client.KeyMapping.resetMapping();
+        return true;
+    }
+    //? end
+
+    //? if forge
+    private static boolean ctrlX(net.minecraft.client.KeyMapping key) {
+        key.setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier.CONTROL,
+                com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.x"));
+        net.minecraft.client.KeyMapping.resetMapping();
+        return true;
+    }
+    //? end
+
     static String chestBoatId() {
         //? if >=1.21.2
         return "oak_chest_boat";

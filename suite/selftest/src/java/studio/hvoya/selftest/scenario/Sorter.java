@@ -29,18 +29,22 @@ final class Sorter {
         game.createWorld();
         Scenarios.stage(game);
         game.part("замок на ячейке", () -> lock(game));
+        game.part("удержание клавиши замка", () -> lockHeld(game));
         game.part("сортировка сундука", () -> chest(game));
+        game.part("клавиша, переназначенная на Ctrl+X", () -> ctrlX(game));
         game.part("перенос в сундук", () -> deposit(game));
         game.part("двойной сундук", () -> storage(game, "chest[facing=north,type=left]", "chest[facing=north,type=right]", 54));
         game.part("бочка", () -> storage(game, "barrel[facing=north]", null, 27));
         game.part("шалкер", () -> storage(game, "shulker_box", null, 27));
         game.part("два щелчка по сундуку", () -> twice(game));
+        game.part("два щелчка в один тик", () -> atOnce(game));
         game.part("лодка с сундуком", () -> vehicle(game));
         game.part("вагонетка с сундуком", () -> minecart(game));
         game.part("лодка с сундуком по щелчку присев", () -> boatClick(game));
         game.part("поиск в книге рецептов", () -> recipeBook(game));
         game.part("чужое меню", () -> menu(game));
         game.part("инвентарь творческого режима", () -> creative(game));
+        game.part("подписи в настройках помещаются в кнопки", () -> Menu.settings(game, "sorter"));
     }
 
     private static void messInventory(Game game) {
@@ -109,6 +113,46 @@ final class Sorter {
                 "замок на ячейке " + LOCKED + " записан в настройки: " + config.replaceAll("\\s+", " "));
         game.screenshot("sorter-1-locked");
         game.closeScreen();
+    }
+
+    /** Удержанная клавиша шлёт повторы: замок переключается один раз, а не на каждый повтор. */
+    private static void lockHeld(Game game) {
+        messInventory(game);
+        game.press("key.inventory");
+        game.waitContainer();
+        game.container().hover(true, 20);
+        game.holdWithRepeats("key.hvoya_sorter.lock", 5);
+        game.waitTicks(10);
+        String held = config(game).replaceAll("\\s", "");
+        game.check(held.matches(".*\"locked\":\\[[0-9,]*\\b20\\b[0-9,]*\\].*"),
+                "после удержания с пятью повторами ячейка 20 закреплена: " + held);
+        // Снимаем замок, чтобы не мешал остальным частям.
+        game.press("key.hvoya_sorter.lock");
+        game.waitTicks(10);
+        game.closeScreen();
+    }
+
+    /** Forge и NeoForge: назначенное «Ctrl+X» не должно срабатывать от одной X. */
+    private static void ctrlX(Game game) {
+        if (!game.bindCtrlX("key.hvoya_sorter.sort")) {
+            game.note("у клавиш этого загрузчика модификаторов нет, часть пропущена");
+            return;
+        }
+        try {
+            place(game, "chest[facing=north]");
+            messInventory(game);
+            mess(game, BOX, 27);
+            open(game);
+            game.container().hover(false, 0);
+            var box = Items.opened(game);
+            game.pressCode(88); // X без Ctrl
+            game.waitTicks(40);
+            game.check(Items.opened(game).equals(box), "одна X при назначенной «Ctrl+X» не сортирует: "
+                    + Items.opened(game));
+        } finally {
+            game.closeScreen();
+            game.resetKey("key.hvoya_sorter.sort");
+        }
     }
 
     /** Кнопки мода с этой подписью, сверху вниз. */
@@ -230,14 +274,75 @@ final class Sorter {
     }
 
     private static void twice(Game game) {
+        twice(game, "два щелчка подряд");
+    }
+
+    /** Десять раз подряд: редкий сбой должен проявиться (gametests не нужны, только сам мод). */
+    static void twiceAgain(Game game) {
+        if (!Scenarios.loaded(game, "key.hvoya_sorter.sort")) return;
+        game.createWorld();
+        Scenarios.stage(game);
+        for (int i = 1; i <= 12; i++) {
+            int number = i;
+            game.part("два щелчка, раз " + number, () -> twice(game, "два щелчка " + number));
+        }
+        game.part("два щелчка в один тик", () -> atOnce(game));
+    }
+
+    /** Оба щелчка разбираются в один тик, как после подлагивания: второе окно тоже настоящее. */
+    private static void atOnce(Game game) {
         place(game, "chest[facing=north]");
         messInventory(game);
         mess(game, BOX, 27);
         Scenarios.stand(game, 0.5, 0.5, 0.5, 100.5, 2.5);
-        game.useTwice();
+        game.note("до щелчков " + gate(game));
+        game.useTwiceAtOnce();
         game.waitContainer();
         game.waitTicks(20);
-        sortOpened(game, "два щелчка подряд");
+        game.note("после щелчков " + gate(game));
+        sortOpened(game, "два щелчка в один тик");
+    }
+
+    private static void twice(Game game, String name) {
+        place(game, "chest[facing=north]");
+        messInventory(game);
+        mess(game, BOX, 27);
+        Scenarios.stand(game, 0.5, 0.5, 0.5, 100.5, 2.5);
+        // Что видит мод, по тикам: пригодится, если окну не поверят.
+        java.util.List<String> trace = new ArrayList<>();
+        trace.add("до щелчков " + gate(game));
+        game.useTwice();
+        for (int i = 0; i < 20; i++) {
+            game.waitTick();
+            String now = gate(game);
+            if (!now.substring(now.indexOf(' ')).equals(trace.get(trace.size() - 1)
+                    .substring(trace.get(trace.size() - 1).indexOf(" pending")))) trace.add(now);
+        }
+        game.waitContainer();
+        game.waitTicks(20);
+        if (buttons(game, "⇅").isEmpty()) trace.forEach(game::note);
+        sortOpened(game, name);
+    }
+
+    /** Время в мс и состояние «ворот» сортировщика: какому окну он верит и почему. */
+    private static String gate(Game game) {
+        return game.client(c -> {
+            try {
+                Object gate = Class.forName("studio.hvoya.sorter.Origin").getField("GATE").get(null);
+                StringBuilder all = new StringBuilder(Long.toString(System.nanoTime() / 1_000_000));
+                for (String name : new String[] {"pending", "trusted", "source", "slots", "time", "menu"}) {
+                    var field = gate.getClass().getDeclaredField(name);
+                    field.setAccessible(true);
+                    Object value = field.get(gate);
+                    all.append(' ').append(name).append('=')
+                            .append(name.equals("menu") && value != null ? Integer.toHexString(value.hashCode()) : value);
+                }
+                return all + " окно " + (c.screen == null ? "нет"
+                        : c.screen.getClass().getSimpleName() + " " + c.player.containerMenu.containerId);
+            } catch (ReflectiveOperationException e) {
+                return "0 pending=? не прочитать: " + e;
+            }
+        });
     }
 
     /** Окно уже открыто: кнопки есть, и клавиша над хранилищем его сортирует. */
@@ -343,10 +448,18 @@ final class Sorter {
         game.container().hover(true, 30);
         var inventory = Items.inventory(game);
         String config = config(game);
-        game.type("rio");
+        // «;», «'» и «,» — клавиши самого мода: в поле поиска это обычные знаки.
+        String bound = game.client(c -> {
+            for (var key : c.options.keyMappings) {
+                if (key.getName().equals("key.hvoya_sorter.sort")) return key.saveString();
+            }
+            return "нет";
+        });
+        game.check(bound.equals("key.keyboard.semicolon"), "сортировка назначена на «;»: " + bound);
+        game.type("rio;',");
         game.waitTicks(30);
         game.screenshot("sorter-10-recipe-book");
-        game.check(Game.typed().equals("rio"), "книга рецептов: в поле поиска набрано «" + Game.typed() + "»");
+        game.check(Game.typed().equals("rio;',"), "книга рецептов: в поле поиска набрано «" + Game.typed() + "»");
         game.check(Items.inventory(game).equals(inventory), "книга рецептов: буквы ничего не отсортировали");
         game.check(config(game).equals(config), "книга рецептов: замок не появился");
         // Книгу закрываем той же кнопкой, чтобы она не осталась открытой.
