@@ -35,6 +35,11 @@ final class Attempts<K> {
         return false;
     }
 
+    /** Дело удалось: прошлые попытки больше не в счёт. */
+    void accepted(K place) {
+        last.remove(place);
+    }
+
     void clear() {
         last.clear();
     }

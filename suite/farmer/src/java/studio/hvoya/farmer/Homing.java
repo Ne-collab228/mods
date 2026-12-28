@@ -22,6 +22,9 @@ final class Homing {
         /** Сколько дел и куч урожая ждёт в зонах. */
         int fieldWork();
 
+        /** То же, но без зон, которые обход только что осмотрел. */
+        int otherWork();
+
         /** home — к точке, иначе на поле. */
         void startTrip(boolean home);
 
@@ -48,6 +51,8 @@ final class Homing {
     /** Работы меньше порога, но ждёт уже столько: идём и за ней. И пауза после неудачного похода. */
     static final int WORK_WAITS = 1200;
     private static final int LOOK_EVERY = 20;
+    /** После неудачи пауза удваивается, но не более чем столько раз. */
+    private static final int DOUBLINGS = 3;
 
     /** Что-то делали на поле после последнего ухода: только тогда есть откуда возвращаться. */
     private boolean armed;
@@ -55,7 +60,17 @@ final class Homing {
     /** Вышли с точки за работой: пока не вернулись, обход зоны ходит и рядом с точкой. */
     private boolean outing;
     private boolean outingWorked;
-    private boolean toldNoWay;
+    private boolean toldNoWayHome;
+    private boolean toldNoWayField;
+    private int homeFails;
+    private int fieldFails;
+    /** Дороги домой не нашлось: стоим и пробуем снова после паузы. */
+    private boolean stranded;
+    private long homeRetryAt;
+    /** Делали дело или подобрали урожай с начала перехода. */
+    private boolean tripWorked;
+    /** Умерли: пока игрок сам не взялся за управление, никуда не идём. */
+    private boolean dead;
     private long holdUntil;
     private long hurtUntil;
     private long retryAt;
@@ -64,14 +79,37 @@ final class Homing {
     private long workSince = -1;
 
     void reset() {
-        armed = outing = toldNoWay = false;
+        armed = outing = false;
+        forgetFailures();
         holdUntil = hurtUntil = retryAt = nextLook = 0;
         quietSince = workSince = -1;
     }
 
+    private void forgetFailures() {
+        toldNoWayHome = toldNoWayField = stranded = false;
+        homeFails = fieldFails = 0;
+    }
+
+    /** Смерть: всё забываем, и после возрождения сами с места не трогаемся. */
+    void died() {
+        reset();
+        dead = true;
+    }
+
+    /** Мод включили заново. */
+    void resume() {
+        dead = false;
+    }
+
+    /** Идём на поле или работаем там, выйдя с точки. */
+    boolean outing() {
+        return outing;
+    }
+
     /** Точку поставили заново или убрали. */
     void pointChanged() {
-        outing = toldNoWay = false;
+        outing = false;
+        forgetFailures();
         retryAt = 0;
         workSince = -1;
     }
@@ -80,6 +118,8 @@ final class Homing {
     void worked() {
         armed = true;
         outingWorked = true;
+        tripWorked = true;
+        stranded = false;
         quietSince = -1;
     }
 
@@ -91,7 +131,7 @@ final class Homing {
     /** Игрок взял управление: отдаём сразу и сами к точке не уводим, пока снова не поработаем. */
     void userInput(long now, Body body) {
         holdUntil = now + INPUT_HOLD;
-        armed = outing = false;
+        armed = outing = stranded = dead = false;
         quietSince = workSince = -1;
         body.tripCancel();
         body.zoneStop();
@@ -106,7 +146,7 @@ final class Homing {
 
     /** returns — возврат включён и точка отмечена. */
     void tick(long now, boolean walk, boolean returns, int returnAfter, Body body) {
-        if (!walk) {
+        if (!walk || dead) {
             body.tripCancel();
             body.zoneStop();
             quietSince = -1;
@@ -119,7 +159,7 @@ final class Homing {
         }
         if (!returns) {
             body.tripCancel();
-            outing = false;
+            outing = stranded = false;
             quietSince = -1;
             body.zoneTick();
             return;
@@ -127,6 +167,15 @@ final class Homing {
         if (body.tripActive()) {
             follow(now, body);
             return;
+        }
+        if (stranded) {
+            if (body.atPoint()) {
+                stranded = false;
+            } else if (now >= homeRetryAt) {
+                stranded = false;
+                start(true, body);
+                return;
+            }
         }
         if (!outing && !body.zoneMoving() && body.atPoint()) {
             armed = false;
@@ -143,30 +192,56 @@ final class Homing {
         if (quietSince < 0) quietSince = now;
         if (!(armed || outing) || now - quietSince < QUIET) return;
         // Сходили впустую: не бегаем туда-сюда.
-        if (outing && !outingWorked) retryAt = now + WORK_WAITS;
+        boolean empty = outing && !outingWorked;
+        if (empty) retryAt = now + WORK_WAITS;
         armed = outing = false;
         quietSince = -1;
-        home = true;
         body.zoneStop();
-        body.startTrip(true);
+        // Здесь всё, а на другом поле есть работа: идём сразу туда, без крюка через точку.
+        start(empty || now < retryAt || body.otherWork() == 0, body);
+    }
+
+    private void start(boolean toPoint, Body body) {
+        home = toPoint;
+        tripWorked = false;
+        body.startTrip(toPoint);
+    }
+
+    private static long pause(int fails) {
+        return (long) WORK_WAITS << Math.min(fails - 1, DOUBLINGS);
     }
 
     private void follow(long now, Body body) {
         switch (body.tripTick()) {
             case ARRIVED -> {
-                toldNoWay = false;
+                if (home) {
+                    toldNoWayHome = false;
+                    homeFails = 0;
+                } else {
+                    toldNoWayField = false;
+                    fieldFails = 0;
+                }
                 // Пришли на поле: даём обходу зоны поработать, прежде чем снова уходить.
                 armed = outing = !home;
-                outingWorked = false;
+                // Урожай, подобранный ещё по дороге, тоже сделанное дело.
+                outingWorked = !home && tripWorked;
                 quietSince = -1;
                 body.arrived();
             }
             case FAILED -> {
                 armed = outing = false;
-                retryAt = now + WORK_WAITS;
-                if (!toldNoWay) {
-                    toldNoWay = true;
-                    body.noWay(home);
+                if (home) {
+                    stranded = true;
+                    homeRetryAt = now + pause(++homeFails);
+                    retryAt = Math.max(retryAt, homeRetryAt);
+                    if (!toldNoWayHome) body.noWay(true);
+                    toldNoWayHome = true;
+                } else {
+                    retryAt = now + pause(++fieldFails);
+                    if (!toldNoWayField) body.noWay(false);
+                    toldNoWayField = true;
+                    // Не остаёмся стоять на полпути.
+                    if (!body.atPoint()) start(true, body);
                 }
             }
             case WALKING -> { }
@@ -185,7 +260,6 @@ final class Homing {
         if (workSince < 0) workSince = now;
         if (count < returnAfter && now - workSince < WORK_WAITS) return;
         workSince = -1;
-        home = false;
-        body.startTrip(false);
+        start(false, body);
     }
 }

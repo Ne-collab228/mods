@@ -44,6 +44,8 @@ final class Trip {
     private boolean suspended;
     private Route.Search search;
     private List<Route.Cell> path;
+    /** Клетка, из которой начинается path. */
+    private Route.Cell origin;
     private LevelGrid grid;
     private int next;
     private int stuck;
@@ -124,6 +126,7 @@ final class Trip {
             legs.release();
             if (search == null) {
                 grid = new LevelGrid(level, blocked);
+                origin = feet;
                 search = new Route.Search(grid, feet, goal, estimate, RANGE, CELLS);
             }
             if (!search.step(PER_TICK)) return Homing.Step.WALKING;
@@ -146,6 +149,17 @@ final class Trip {
         if (grounded && feet.y() == target.y() && distance(player, target) < (precise ? 0.2 : 0.35)) {
             if (last) return finish(client, Homing.Step.ARRIVED);
             target = path.get(++next);
+        }
+        // Путь мог измениться, а игрока могли столкнуть: проверяем каждый тик с настоящего места.
+        if (grounded || player.isInWater()) {
+            int course = Route.course(grid, path, origin, next, player.getX(), feet, player.getZ());
+            if (course == -1) return replan(client);
+            if (course == Route.RECENTER) {
+                target = feet;
+            } else {
+                next = course;
+                target = path.get(next);
+            }
         }
         double distance = distance(player, target);
         // Снесло в сторону или блоки изменились: дорога устарела.

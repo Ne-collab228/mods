@@ -57,10 +57,9 @@ public class Farmer {
     private final FarmerConfig config;
     private String worldId;
     private final Legs legs = new Legs(
-            key(() -> Minecraft.getInstance().options.keyUp), key(() -> Minecraft.getInstance().options.keyJump), () -> {
-                var keys = Minecraft.getInstance().options;
-                return keys.keyDown.isDown() || keys.keyLeft.isDown() || keys.keyRight.isDown() || keys.keyShift.isDown();
-            });
+            key(() -> Minecraft.getInstance().options.keyUp), key(() -> Minecraft.getInstance().options.keyJump),
+            key(() -> Minecraft.getInstance().options.keyDown), key(() -> Minecraft.getInstance().options.keyLeft),
+            key(() -> Minecraft.getInstance().options.keyRight), key(() -> Minecraft.getInstance().options.keyShift));
     private final Walker walker = new Walker(legs);
     private final Trip trip = new Trip(legs);
     private final Homing homing = new Homing();
@@ -71,6 +70,10 @@ public class Farmer {
     private long breakingSince;
     private long idleSince = -1;
     private int noWayCount;
+    private LocalPlayer lastPlayer;
+    /** Что стояло на месте, когда сломали: пока сервер не сказал другое, сбор не принят. */
+    private final Map<BlockPos, BlockState> broken = new HashMap<>();
+    private int lastCrops;
 
     public Farmer(FarmerConfig config) {
         this.config = config;
@@ -89,6 +92,7 @@ public class Farmer {
         } else {
             // Нажатия, накопившиеся до включения, — не вмешательство.
             legs.userSteers();
+            homing.resume();
         }
         homing.reset();
         attempts.clear();
@@ -117,16 +121,34 @@ public class Farmer {
 
     public void reset() {
         enabled = false;
-        breaking = null;
         level = null;
+        lastPlayer = null;
+        forget();
+    }
+
+    /** Всё, что относится к прежнему миру или прежней жизни. */
+    private void forget() {
+        breaking = null;
         remembered.clear();
         retryAt.clear();
         attempts.clear();
+        broken.clear();
+        lastCrops = Integer.MAX_VALUE;
         idleSince = -1;
-        walker.stop();
+        walker.clear();
         trip.cancel();
         trip.forgetDoors();
         homing.reset();
+    }
+
+    /** Что сервер говорит о блоке (см. ClientLevelMixin). */
+    public void serverBlock(BlockPos pos, BlockState state) {
+        walker.blockChanged(pos);
+        BlockState before = broken.get(pos);
+        if (before != null && !before.equals(state)) {
+            broken.remove(pos);
+            attempts.accepted(List.of(pos, Kind.HARVEST));
+        }
     }
 
     public void tick(Minecraft client) {
@@ -134,23 +156,31 @@ public class Farmer {
         LocalPlayer player = client.player;
         MultiPlayerGameMode gameMode = client.gameMode;
         if (player == null || gameMode == null || client.level == null) return;
+        // Возрождение заменяет игрока в том же мире; смерть видно не всегда (мгновенное возрождение).
+        // Не isAlive: после портала прежний игрок тоже «не жив», хотя не умирал.
+        boolean died = player.isDeadOrDying() || lastPlayer != null && player != lastPlayer
+                && (client.level == level || lastPlayer.isDeadOrDying());
+        lastPlayer = player;
         if (client.level != level) {
             level = client.level;
-            breaking = null;
-            remembered.clear();
-            retryAt.clear();
-            attempts.clear();
-            trip.cancel();
-            trip.forgetDoors();
-            homing.reset();
+            forget();
+        }
+        if (died) {
+            stopBreaking(client);
+            forget();
+            homing.died();
+            // Нажатое до смерти не считается.
+            legs.userSteers();
         }
         // Дверь, открытую нами, закрываем и после прерванного перехода, и после выключения.
         trip.tendDoors(client, config.closeDoors);
-        if (!enabled) return;
-        if (!player.isAlive()) trip.cancel();
+        if (!enabled || !player.isAlive()) return;
         if (player.hurtTime > 0) homing.hurt(ticks, body);
+        // Руки игрока важнее всего, даже посреди копания и еды: отдаём управление в тот же тик.
+        boolean steering = legs.userSteers();
+        if (steering) homing.userInput(ticks, body);
         // Открыто меню, игрок ест или сам что-то делает мышью: не мешаем.
-        if (client.screen != null || !player.isAlive() || player.isSpectator() || player.isUsingItem()
+        if (client.screen != null || player.isSpectator() || player.isUsingItem()
                 || client.options.keyAttack.isDown() || client.options.keyUse.isDown()) {
             stopBreaking(client);
             walker.stop();
@@ -159,9 +189,11 @@ public class Farmer {
             return;
         }
         worldId = HvoyaMod.worldId(client);
-        // Руки игрока важнее всего: отдаём управление в тот же тик, даже посреди дела.
-        boolean steering = legs.userSteers();
-        if (steering) homing.userInput(ticks, body);
+        int crops = 0;
+        for (Item item : Walker.CROPS) crops += player.getInventory().countItem(item);
+        // Урожай прибавился, пока ходили сами: это тоже дело.
+        if (crops > lastCrops && (walker.moving() || trip.active() || homing.outing())) homing.worked();
+        lastCrops = crops;
         if (breaking != null) {
             walker.stop();
             trip.pause();
@@ -204,6 +236,7 @@ public class Farmer {
 
         switch (task.kind) {
             case HARVEST -> {
+                broken.put(task.pos, level.getBlockState(task.pos));
                 gameMode.startDestroyBlock(task.pos, Direction.UP);
                 player.swing(InteractionHand.MAIN_HAND);
                 if (isRipe(task.pos)) {
@@ -254,7 +287,8 @@ public class Farmer {
                 walker.stop();
                 return Homing.Zone.NOT_RUN;
             }
-            return walker.tick(client, config.zones, pos -> hasWork(client, pos));
+            return walker.tick(client, config.zones, pos -> hasWork(client, pos),
+                    pos -> retryAt.put(pos, ticks + Attempts.LEAVE), ticks);
         }
 
         @Override
@@ -285,9 +319,27 @@ public class Farmer {
             for (Zone zone : config.zones) {
                 if (!zone.world().equals(worldId)) continue;
                 fields.add(zone);
-                work.add(Walker.work(zone, pos -> hasWork(client, pos)));
-                drops.add(Walker.drops(client.level, client.player, zone));
+                List<Targets.Rect> one = List.of(Walker.rect(zone));
+                work.add(Walker.work(one, pos -> hasWork(client, pos)));
+                drops.add(walker.drops(client.level, client.player, one));
                 count += work.get(work.size() - 1).size() + drops.get(drops.size() - 1).size();
+            }
+            return count;
+        }
+
+        @Override
+        public int otherWork() {
+            fieldWork();
+            int count = 0;
+            // Только что осмотренные зоны убираем: переход за этим числом должен вести на другие.
+            for (int i = fields.size() - 1; i >= 0; i--) {
+                if (walker.area().contains(Walker.rect(fields.get(i)))) {
+                    fields.remove(i);
+                    work.remove(i);
+                    drops.remove(i);
+                } else {
+                    count += work.get(i).size() + drops.get(i).size();
+                }
             }
             return count;
         }
@@ -301,18 +353,24 @@ public class Farmer {
                 return;
             }
             Route.Cell from = Trip.cell(Minecraft.getInstance().player);
+            Minecraft client = Minecraft.getInstance();
+            double reach = Compat.reach(client.gameMode, client.player);
+            List<Targets.Rect> rects = fields.stream().map(Walker::rect).toList();
+            List<List<Route.Cell>> plants = work.stream().map(Walker::cells).toList();
+            List<List<Targets.Spot>> spots = drops.stream().map(Walker::spots).toList();
             trip.start(cell -> {
                 // С той клетки, где стоим, всё достижимое и так сделано.
                 if (cell.equals(from)) return false;
-                BlockPos stand = LevelGrid.pos(cell);
-                for (int i = 0; i < fields.size(); i++) {
-                    if (Walker.worksFrom(fields.get(i), stand, work.get(i), drops.get(i))) return true;
+                for (int i = 0; i < rects.size(); i++) {
+                    if (Targets.worksFrom(rects.get(i), cell, plants.get(i), spots.get(i), reach)) return true;
                 }
                 return false;
-            }, cell -> fields.stream()
+            }, cell -> rects.stream()
                     // До края зоны с запасом на урожай, отлетевший за неё.
-                    .mapToInt(z -> Math.max(0, Math.max(z.x1() - 2 - cell.x(), cell.x() - z.x2() - 2))
-                            + Math.max(0, Math.max(z.z1() - 2 - cell.z(), cell.z() - z.z2() - 2)))
+                    .mapToInt(z -> Math.max(0,
+                            Math.max(z.x1() - Targets.MARGIN - cell.x(), cell.x() - z.x2() - Targets.MARGIN))
+                            + Math.max(0, Math.max(z.z1() - Targets.MARGIN - cell.z(),
+                            cell.z() - z.z2() - Targets.MARGIN)))
                     .min().orElse(0));
         }
 

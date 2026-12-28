@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "studio.hvoya.farmer.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["MinecraftMixin"],
+  "client": ["MinecraftMixin", "ClientLevelMixin"],
   "injectors": {
     "defaultRequire": 1
   }

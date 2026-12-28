@@ -64,5 +64,6 @@
   "option.hvoya_farmer.return_when_done": "Возвращаться",
   "option.hvoya_farmer.close_doors": "Закрывать двери",
   "option.hvoya_farmer.return_after": "Дел для выхода",
-  "message.hvoya_farmer.point_bad": "Здесь точку не поставить: сюда не дойти"
+  "message.hvoya_farmer.point_bad": "Здесь точку не поставить: сюда не дойти",
+  "message.hvoya_farmer.point_unreachable": "Между этой точкой и зонами нет дороги"
 }

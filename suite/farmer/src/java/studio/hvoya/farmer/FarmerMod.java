@@ -3,6 +3,7 @@ package studio.hvoya.farmer;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -24,11 +25,13 @@ public class FarmerMod extends HvoyaMod {
     private static final int BONE_MEAL_KEY = 46; // точка (Ю): на B у многих метки карт Xaero
     private static final int SETTINGS_KEY = 72; // H
     private static final int CORNER_KEY = 78; // N
-    private static final int POINT_KEY = 77; // M
+    private static final int POINT_KEY = 268; // Home: M занята картой Xaero, Litematica и голосовым чатом
 
     private static Farmer farmer;
 
     private FarmerConfig config;
+    private PointCheck pointCheck;
+    private ClientLevel pointLevel;
     private BlockPos firstCorner;
     private String firstWorld;
     private long ticks;
@@ -60,12 +63,26 @@ public class FarmerMod extends HvoyaMod {
     protected void tick(Minecraft client) {
         if (++ticks % 10 == 0 && config.showZones) showBorders(client, config);
         farmer.tick(client);
+        checkPoint(client);
+    }
+
+    private void checkPoint(Minecraft client) {
+        if (pointCheck == null) return;
+        if (client.level != pointLevel) {
+            pointCheck = null;
+            return;
+        }
+        Boolean reachable = pointCheck.step(256);
+        if (reachable == null) return;
+        pointCheck = null;
+        if (!reachable) say(Component.translatable("message.hvoya_farmer.point_unreachable"));
     }
 
     @Override
     protected void disconnect() {
         farmer.reset();
         firstCorner = null;
+        pointCheck = null;
     }
 
     @Override
@@ -90,6 +107,11 @@ public class FarmerMod extends HvoyaMod {
         config.save();
         farmer.pointChanged();
         say(Component.translatable("message.hvoya_farmer.point_set", feet.x(), feet.y(), feet.z()));
+        // Точку оставляем в любом случае: дорогу ещё могут достроить.
+        String world = worldId(client);
+        pointLevel = client.level;
+        pointCheck = PointCheck.of(grid, feet,
+                config.zones.stream().filter(z -> z.world().equals(world)).map(Walker::rect).toList());
     }
 
     /** Первое нажатие запоминает угол поля, второе — спрашивает схему и создаёт зону. */

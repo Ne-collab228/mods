@@ -64,5 +64,6 @@
   "option.hvoya_farmer.return_when_done": "Return when done",
   "option.hvoya_farmer.close_doors": "Close doors",
   "option.hvoya_farmer.return_after": "Jobs to go out",
-  "message.hvoya_farmer.point_bad": "Cannot set the point here: the mod cannot walk to it"
+  "message.hvoya_farmer.point_bad": "Cannot set the point here: the mod cannot walk to it",
+  "message.hvoya_farmer.point_unreachable": "No walking route between this point and your zones"
 }

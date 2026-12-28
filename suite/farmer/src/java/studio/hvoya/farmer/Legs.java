@@ -1,6 +1,7 @@
 package studio.hvoya.farmer;
 
-import java.util.function.BooleanSupplier;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Клавиши ходьбы, которые нажимает мод: помнит, что нажал сам, и отличает это от рук игрока.
@@ -44,14 +45,14 @@ final class Legs {
 
     private final Held forward;
     private final Held jump;
-    private final BooleanSupplier others;
+    private final List<Key> others;
     private boolean touched;
 
-    /** others — нажаты ли клавиши, которые мод сам никогда не жмёт: назад, вбок, присесть. */
-    Legs(Key forward, Key jump, BooleanSupplier others) {
+    /** others — клавиши, которые мод сам никогда не жмёт: назад, вбок, присесть. */
+    Legs(Key forward, Key jump, Key... others) {
         this.forward = new Held(forward);
         this.jump = new Held(jump);
-        this.others = others;
+        this.others = Arrays.asList(others);
     }
 
     void press(boolean forwardDown, boolean jumpDown) {
@@ -67,7 +68,12 @@ final class Legs {
     boolean userSteers() {
         forward.scan();
         jump.scan();
-        boolean steers = touched || forward.user || jump.user || others.getAsBoolean();
+        boolean steers = touched || forward.user || jump.user;
+        for (Key key : others) {
+            // Щелчок ловит и нажатие короче тика.
+            while (key.consumeClick()) steers = true;
+            steers |= key.isDown();
+        }
         touched = false;
         return steers;
     }

@@ -256,6 +256,67 @@ public final class Route {
         return best;
     }
 
+    /** Идти к середине клетки, где стоим. */
+    static final int RECENTER = -2;
+    private static final double BODY = 0.29;
+
+    /**
+     * Перед каждым шагом: можно ли с настоящего места идти к клетке next. Возвращает номер клетки
+     * пути, к которой идти (её же или прежнюю, если по прямой уже нельзя), RECENTER или -1 — искать
+     * дорогу заново.
+     */
+    static int course(Grid grid, List<Cell> path, Cell start, int next, double x, Cell feet, double z) {
+        boolean off = Math.hypot(feet.x + 0.5 - x, feet.z + 0.5 - z) > 0.15;
+        for (int i = next; i >= 0; i--) {
+            Cell to = path.get(i);
+            Cell before = i == 0 ? start : path.get(i - 1);
+            if (Double.isNaN(grid.height(to))) continue;
+            int away = Math.abs(to.x - feet.x) + Math.abs(to.z - feet.z);
+            boolean fine;
+            if (away == 0) {
+                // Уже посреди неё: идти некуда.
+                fine = off || to.y != feet.y;
+            } else if (away == 1) {
+                fine = canStep(grid, feet, to)
+                        || feet.x == before.x && feet.z == before.z && canStep(grid, before, to);
+            } else {
+                fine = to.y == feet.y && safeLine(grid, x, z, to);
+            }
+            if (fine) return i;
+        }
+        return off && grid.stand(feet) ? RECENTER : -1;
+    }
+
+    /**
+     * Нет ли по прямой до клетки воды, лавы, ямы, а посередине и стены. Клетки, которые игрок уже
+     * задевает, не в счёт; боком о глухую стену можно и потереться.
+     */
+    static boolean safeLine(Grid grid, double fromX, double fromZ, Cell to) {
+        double level = grid.height(to);
+        if (Double.isNaN(level)) return false;
+        double dx = to.x + 0.5 - fromX;
+        double dz = to.z + 0.5 - fromZ;
+        int samples = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) * 4);
+        for (int i = 1; i <= samples; i++) {
+            double x = fromX + dx * i / samples;
+            double z = fromZ + dz * i / samples;
+            for (int side = -1; side <= 1; side++) {
+                for (int depth = -1; depth <= 1; depth++) {
+                    int cx = (int) Math.floor(x + side * BODY);
+                    int cz = (int) Math.floor(z + depth * BODY);
+                    if (cx >= (int) Math.floor(fromX - BODY) && cx <= (int) Math.floor(fromX + BODY)
+                            && cz >= (int) Math.floor(fromZ - BODY) && cz <= (int) Math.floor(fromZ + BODY)) {
+                        continue;
+                    }
+                    Cell cell = new Cell(cx, to.y, cz);
+                    if (Math.abs(grid.height(cell) - level) <= 0.6) continue;
+                    if (side == 0 && depth == 0 || !grid.wall(cell, level)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Проверяем всю ширину игрока, а не только линию посередине. */
     private static boolean straight(Grid grid, double fromX, double fromZ, Cell to) {
         double level = grid.height(to);

@@ -19,7 +19,7 @@ public class ReturnTest {
         Homing.Zone zone = Homing.Zone.NOTHING;
         Homing.Step step = Homing.Step.WALKING;
         boolean atPoint, trip;
-        int work, zoneStops, suspended, cancels, noWay;
+        int other, work, zoneStops, suspended, cancels, noWay;
         final List<String> trips = new ArrayList<>();
 
         public Homing.Zone zoneTick() { return zone; }
@@ -27,6 +27,7 @@ public class ReturnTest {
         public boolean zoneMoving() { return false; }
         public boolean atPoint() { return atPoint; }
         public int fieldWork() { return work; }
+        public int otherWork() { return other; }
         public void startTrip(boolean home) { trip = true; trips.add(home ? "home" : "field"); }
         public boolean tripActive() { return trip; }
         public Homing.Step tripTick() {
@@ -114,11 +115,14 @@ public class ReturnTest {
         check("работы набралось: выходим сразу", field.trips.equals(List.of("field")));
         field.step = Homing.Step.FAILED;
         run(1);
-        field.atPoint = true;
+        // Сорвавшись, идём обратно на точку.
+        field.step = Homing.Step.ARRIVED;
+        run(1);
         run(1100);
-        check("дороги нет: молчим и ждём", field.noWay == 1 && field.trips.size() == 1);
+        check("дороги нет: молчим и ждём", field.noWay == 1 && field.trips.equals(List.of("field", "home")));
+        field.step = Homing.Step.WALKING;
         run(200);
-        check("повторяем, но не повторяем сообщение", field.trips.size() == 2 && field.noWay == 1);
+        check("повторяем, но не повторяем сообщение", field.trips.size() == 3 && field.noWay == 1);
     }
 
     /** Пункт 3: управление отдаётся сразу и три секунды не трогается. */
@@ -167,7 +171,7 @@ public class ReturnTest {
     static void keys() {
         FakeKey forward = new FakeKey();
         FakeKey jump = new FakeKey();
-        Legs legs = new Legs(forward, jump, () -> false);
+        Legs legs = new Legs(forward, jump);
         legs.press(true, false);
         check("мод жмёт вперёд", forward.down && !legs.userSteers());
         forward.user(true);
