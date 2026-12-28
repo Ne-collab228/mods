@@ -74,10 +74,14 @@ public class LogicTest {
         c.tick(1005, 5);
         eq(true, c.running(), "running");
         c.tick(13000, 6);
-        eq(true, c.running(), "time set while running");
-        for (int t = 7; t < 45; t++) c.tick(13000, t);
+        eq(false, c.running(), "unknown again after time set");
+        for (int t = 7; t <= 11; t++) c.tick(13000 + t - 6, t);
+        eq(true, c.running(), "running again within a few ticks");
+        c.tick(12990, 12);
+        eq(true, c.running(), "small server correction");
+        for (int t = 13; t < 51; t++) c.tick(12990, t);
         eq(true, c.running(), "short pause");
-        c.tick(13000, 45);
+        c.tick(12990, 51);
         eq(false, c.running(), "stopped");
         // Остановленный цикл: ни при входе, ни после /time set таймер не мелькает.
         c.reset();
@@ -87,6 +91,19 @@ public class LogicTest {
             shown |= c.running();
         }
         eq(false, shown, "frozen world never shows");
+        // Вход: пока не пришло время с сервера, клиент крутит сутки сам. Возраст мира почти не изменился.
+        c.reset();
+        for (int t = 0; t <= 8; t++) c.tick(t, t);
+        for (int t = 9; t < 100; t++) {
+            c.tick(18000, t);
+            eq(false, c.running(), "join, tick " + t);
+        }
+        // Цикл выключили и сразу перевели время: прежний ход не в счёт.
+        c.reset();
+        for (int t = 0; t <= 8; t++) c.tick(1000 + t, t);
+        c.tick(1008, 9);
+        c.tick(18000, 10);
+        eq(false, c.running(), "stop, then time set");
 
         WarnBook b = new WarnBook();
         eq(true, b.warn("pick", 100), "first");

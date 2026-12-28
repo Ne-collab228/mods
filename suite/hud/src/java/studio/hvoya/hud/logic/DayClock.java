@@ -11,6 +11,12 @@ public final class DayClock {
     private static final int STEPS = 5;
     /** Шаг больше — это перевод времени (/time set, сон), а не ход. */
     private static final int LONGEST_STEP = 20;
+    /**
+     * Скачок больше этого забывает увиденное: до первого пакета времени клиент сам крутит сутки, даже
+     * если на сервере они стоят, а сразу после «стоп» и /time set эти шаги уже ничего не значат.
+     * Обычные поправки от сервера при лагах меньше.
+     */
+    private static final int JUMP = 200;
 
     private boolean started;
     private long day;
@@ -19,7 +25,7 @@ public final class DayClock {
 
     public void tick(long dayTime, long gameTime) {
         long step = dayTime - day;
-        if (!started || gameTime < movedAt) {
+        if (!started || gameTime < movedAt || Math.abs(step) > JUMP) {
             started = true;
             movedAt = gameTime;
             steps = 0;

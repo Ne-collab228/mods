@@ -1,4 +1,36 @@
-cd /tmp/claude-0/s/987388362353/scratchpad/hudtest; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
-rm -rf out; /opt/jdks/jdk17/bin/javac --release 17 -encoding UTF-8 -d out /home/user/mods/suite/hud/src/java/studio/hvoya/hud/logic/*.java LogicTest.java && /opt/jdks/jdk17/bin/java -Dfile.encoding=UTF-8 -cp out LogicTest
-for t in $(ls /home/user/mods/suite/build/classpath | sed 's/\.txt//' | grep -E '^1\.'); do ./build.sh $t 2>&1 | grep -E 'error|==' | grep -v 'exit, classes: 5' ; done
-for t in $(ls /home/user/mods/suite/build/classpath | sed 's/\.txt//' | grep -E '^1\..*fabric'); do cp=$(paste -sd: /home/user/mods/suite/build/classpath/$t.txt):cls/$t; rm -rf gt/$t; mkdir -p gt/$t; /opt/jdks/jdk25/bin/javac --release 21 -proc:none -nowarn -encoding UTF-8 -cp "$cp" -d gt/$t GameTest.java && echo "== $t $(/opt/jdks/jdk25/bin/java -cp "$cp:gt/$t" GameTest 2>&1 | grep -E 'OK|Error|Exception' | head -3)"; done
+#!/bin/sh
+# Тесты HUD без запуска игры. Из корня suite сначала:
+#   ./gradlew -Ptarget=<цели> hud printClasspath
+# LogicTest идёт всегда, GameTest — для каждой собранной Fabric-цели, widths.py — если передан jar игры
+# (нужен Pillow):  hud/test/run.sh [client.jar]
+test=$(cd "$(dirname "$0")" && pwd)
+suite=$(cd "$test/../.." && pwd)
+jdk=${JAVA_HOME:-/opt/jdks/jdk25}
+unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
+out=$(mktemp -d) || exit 1
+trap 'rm -rf "$out"' EXIT
+status=0
+
+"$jdk/bin/javac" --release 17 -encoding UTF-8 -d "$out/logic" \
+    "$suite"/hud/src/java/studio/hvoya/hud/logic/*.java "$test/LogicTest.java" \
+    && "$jdk/bin/java" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$out/logic" LogicTest || status=1
+
+ran=0
+for list in "$suite"/build/classpath/1.*-fabric.txt; do
+    t=$(basename "$list" .txt)
+    classes=$suite/build/targets/$t/build/classes/java/hud
+    [ -d "$classes" ] || continue
+    ran=$((ran + 1))
+    cp=$classes:$(paste -sd: "$list")
+    mkdir -p "$out/$t"
+    if "$jdk/bin/javac" -proc:none -nowarn -encoding UTF-8 -cp "$cp" -d "$out/$t" "$test/GameTest.java" \
+        && (cd "$out/$t" && "$jdk/bin/java" -cp "$cp:." GameTest > log 2>&1); then
+        echo "GameTest $t: $(grep -o 'OK [0-9]*' "$out/$t/log")"
+    else
+        echo "GameTest $t: ОШИБКА"; grep -E 'Error|Exception|^\s+at ' "$out/$t/log" | head -8; status=1
+    fi
+done
+[ $ran -gt 0 ] || { echo "GameTest пропущен: нет собранных Fabric-целей"; status=1; }
+
+if [ -n "$1" ]; then python3 "$test/widths.py" "$1" || status=1; fi
+exit $status

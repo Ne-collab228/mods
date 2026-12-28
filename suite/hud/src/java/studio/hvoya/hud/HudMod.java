@@ -28,6 +28,10 @@ import studio.hvoya.hud.screen.HudSettingsScreen;
 import studio.hvoya.hud.screen.PositionScreen;
 
 public class HudMod extends HvoyaMod {
+    /** Клавиши по умолчанию. */
+    private static final int KEY_SETTINGS = GLFW.GLFW_KEY_U;
+    private static final int KEY_TOGGLE = GLFW.GLFW_KEY_J;
+
     private HudConfig config;
     /** О каких вещах уже предупредили. */
     private final WarnBook warned = new WarnBook();
@@ -38,8 +42,8 @@ public class HudMod extends HvoyaMod {
     protected void init() {
         config = Config.load("hvoya_hud", HudConfig.class);
         config.clean();
-        key("settings", GLFW.GLFW_KEY_U, client -> open(settingsScreen(null)));
-        key("toggle", GLFW.GLFW_KEY_J, client -> {
+        key("settings", KEY_SETTINGS, client -> open(settingsScreen(null)));
+        key("toggle", KEY_TOGGLE, client -> {
             config.visible = !config.visible;
             save();
             say(Component.translatable(config.visible

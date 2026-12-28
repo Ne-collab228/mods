@@ -1,4 +1,4 @@
-import zipfile,json,io,sys,glob
+import zipfile,json,io,sys,os
 from PIL import Image
 jar=sys.argv[1]; z=zipfile.ZipFile(jar)
 W={' ':4}
@@ -19,7 +19,7 @@ def load(name):
                     W[c]=int(0.5+w*h/ch)+1
 load('default')
 def width(s): return sum(W[c] for c in s)  # KeyError, если знака нет в шрифте
-d='/home/user/mods/suite/hud/src/resources/assets/hvoya_hud/lang/'
+d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../src/resources/assets/hvoya_hud/lang/')
 LIMIT=152-4; bad=0
 for lang,on,off in (('ru_ru','Вкл.','Выкл.'),('en_us','ON','OFF')):
     mc=None
