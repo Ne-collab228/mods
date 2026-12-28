@@ -185,8 +185,7 @@ final class ListTab extends Tab {
                     default -> "other";
                 }).getString();
                 // Lyra часто сама начинает подпись с вида: второй раз не пишем.
-                if (subtitle.isEmpty()) subtitle = kind;
-                else if (!subtitle.startsWith(kind)) subtitle = kind + " · " + subtitle;
+                subtitle = Protocol.subtitle(kind, subtitle);
             }
             s.row(x, ry, rw, item.cover(), radius, item.title(), subtitle,
                     track && item.track().id().equals(current), over, 20);

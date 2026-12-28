@@ -133,5 +133,6 @@
   "lyra.corner.free": "custom",
   "lyra.sample.title": "Song title",
   "lyra.sample.artist": "Artist",
-  "lyra.shuffle.wave": "Shuffle does not work during a wave"
+  "lyra.shuffle.wave": "Shuffle does not work during a wave",
+  "lyra.shuffle.off": "Shuffle is not available right now"
 }

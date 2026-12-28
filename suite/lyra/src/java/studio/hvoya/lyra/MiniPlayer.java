@@ -8,6 +8,8 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.scores.DisplaySlot;
 import studio.hvoya.core.mixin.ContainerScreenAccessor;
@@ -42,9 +44,10 @@ public final class MiniPlayer {
     }
 
     private final LyraMod mod;
-    /** Кнопки последнего нарисованного кадра, в точках интерфейса. */
+    /** Кнопки и плашка последнего нарисованного кадра, в точках интерфейса. */
     private final List<Button> buttons = new ArrayList<>();
     private Screen buttonsOn;
+    private Place.Rect drawn;
     private long drawnAt;
 
     MiniPlayer(LyraMod mod) {
@@ -70,6 +73,11 @@ public final class MiniPlayer {
                 width = Math.max(NARROW, Math.min(WIDTH, (int) ((screenW - Place.MARGIN - chatRight) / k)));
                 rect = resolve(client, spot, width, height, k, screenW, screenH);
             }
+        }
+        // В чате строка ввода внизу остаётся видна, где бы ни стоял плеер.
+        int lowest = screenH - 16 - rect.height();
+        if (client.screen instanceof ChatScreen && rect.y() > lowest) {
+            rect = new Place.Rect(rect.x(), Math.max(0, lowest), rect.width(), rect.height());
         }
         return new Shape(unit, k, width, height, withButtons, rect);
     }
@@ -121,22 +129,42 @@ public final class MiniPlayer {
                 || client.level.getScoreboard().getDisplayObjective(DisplaySlot.LIST) != null);
     }
 
+    /** Список эффектов справа от инвентаря; null — его нет. */
+    private static Place.Rect effectList(Minecraft client, AbstractContainerScreen<?> screen, int right, int top) {
+        if (client.player == null || !(screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen)) {
+            return null;
+        }
+        int rows = 0;
+        for (MobEffectInstance effect : client.player.getActiveEffects()) {
+            if (effect.showIcon()) rows++;
+        }
+        int room = client.getWindow().getGuiScaledWidth() - right - 2;
+        // Как у самой игры: с названиями, если есть 120 точек, иначе одни значки.
+        return rows == 0 || room < 32 ? null
+                : new Place.Rect(right + 2, top, room >= 120 ? 121 : 32, Math.min(rows, 5) * 33);
+    }
+
     /**
      * Раскладка поверх окна с ячейками; null — рядом с окном нет места, и плеер на это время не виден.
-     * Окно и значки эффектов справа от него важнее: в правом верхнем углу плеер ужимается.
+     * Окно, открытая книга рецептов и эффекты важнее: в правом верхнем углу плеер ужимается.
      */
     private Shape beside(Minecraft client, AbstractContainerScreen<?> screen) {
         LyraConfig config = mod.config();
         ContainerScreenAccessor window = (ContainerScreenAccessor) screen;
-        int left = window.__MOD_ID__$left();
-        int right = left + window.__MOD_ID__$width() + (effects(client) > 0 ? 28 : 0);
+        int screenW = client.getWindow().getGuiScaledWidth(), screenH = client.getWindow().getGuiScaledHeight();
+        int left = window.__MOD_ID__$left(), top = window.__MOD_ID__$top();
+        int right = left + window.__MOD_ID__$width();
+        // Окно сдвинуто вправо только открытой книгой рецептов: она с вкладками занимает ещё 180 точек слева.
+        if (left > (screenW - window.__MOD_ID__$width()) / 2 + 1) left -= 180;
         Shape shape = shape(client, config.spot, config.buttons);
-        // 200 — с запасом по высоте окна и его вкладок.
-        Place.Rect taken = new Place.Rect(left, window.__MOD_ID__$top() - 28, right - left, 228);
-        if (!shape.rect().overlaps(taken)) return shape;
+        // Окно стоит посередине, отсюда его высота; 28 сверху и снизу — вкладки.
+        Place.Rect taken = new Place.Rect(left, top - 28, right - left, Math.max(166, screenH - 2 * top) + 56);
+        Place.Rect effects = effectList(client, screen, right, top);
+        if (!shape.rect().overlaps(taken) && (effects == null || !shape.rect().overlaps(effects))) return shape;
         if (config.spot.anchor() != Place.Anchor.TOP_RIGHT) return null;
-        int screenW = client.getWindow().getGuiScaledWidth();
-        int width = Math.min(WIDTH, (int) ((screenW - Place.MARGIN - right - 2) / shape.k()));
+        int edge = effects != null && effects.y() < Place.MARGIN + shape.rect().height()
+                ? effects.x() + effects.width() : right;
+        int width = Math.min(WIDTH, (int) ((screenW - Place.MARGIN - edge - 2) / shape.k()));
         if (width < NARROWEST) return null;
         Place.Rect rect = new Place.Rect(screenW - Place.MARGIN - (int) Math.ceil(width * shape.k()), Place.MARGIN,
                 (int) Math.ceil(width * shape.k()), shape.rect().height());
@@ -164,16 +192,30 @@ public final class MiniPlayer {
         else return;
         if (shape == null) return;
         draw(graphics, shape, mouseX, mouseY);
-        buttonsOn = shape.buttons() ? screen : null;
+        buttonsOn = screen;
+        drawn = shape.rect();
         drawnAt = System.nanoTime();
     }
 
-    /** true — щелчок достался плееру, игра его не получит. */
-    boolean click(double x, double y) {
+    /** Закрытый экран не держим: вместе с инвентарём это и игрок, и весь мир. */
+    void tick(Minecraft client) {
+        if (buttonsOn != null && buttonsOn != client.screen) {
+            buttonsOn = null;
+            buttons.clear();
+        }
+    }
+
+    /**
+     * true — щелчок достался плееру, игра его не получит. Вся плашка забирает щелчки любой кнопкой:
+     * щелчок мимо окна с предметом на курсоре игра считает приказом выбросить его.
+     */
+    boolean click(double x, double y, int pressed) {
         Minecraft client = Minecraft.getInstance();
-        if (client.screen == null || client.screen != buttonsOn || System.nanoTime() - drawnAt > 500_000_000L) {
+        if (client.screen == null || client.screen != buttonsOn || System.nanoTime() - drawnAt > 500_000_000L
+                || !visible(client) || !drawn.contains(x, y)) {
             return false;
         }
+        if (pressed != 0) return true;
         for (Button button : buttons) {
             if (!button.area().contains(x, y)) continue;
             switch (button.action()) {
@@ -183,9 +225,9 @@ public final class MiniPlayer {
                 case LIKE -> mod.like();
                 case OPEN -> mod.openPlayer();
             }
-            return true;
+            break;
         }
-        return false;
+        return true;
     }
 
     /** Рисует по готовой раскладке; им же пользуется редактор положения. */

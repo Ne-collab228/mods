@@ -101,7 +101,7 @@ public final class Covers {
         try {
             byte[] bytes = Base64.getDecoder().decode(png);
             // Размер из заголовка проверяем до разбора: картинка на гигабайт не должна занять память.
-            if (bytes.length > 24 && side(bytes, 16) <= 1024 && side(bytes, 20) <= 1024) {
+            if (Protocol.pngFits(bytes, 1024)) {
                 try (NativeImage read = NativeImage.read(new ByteArrayInputStream(bytes))) {
                     int w = read.getWidth(), h = read.getHeight();
                     int[] argb = new int[w * h];
@@ -121,11 +121,6 @@ public final class Covers {
             // испорченная картинка: останется заглушка
         }
         decoded.add(new Decoded(key, asked, image));
-    }
-
-    private static int side(byte[] png, int at) {
-        int value = (png[at] & 255) << 24 | (png[at + 1] & 255) << 16 | (png[at + 2] & 255) << 8 | png[at + 3] & 255;
-        return value <= 0 ? Integer.MAX_VALUE : value;
     }
 
     private static int swap(int abgr) {

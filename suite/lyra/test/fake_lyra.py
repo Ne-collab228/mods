@@ -18,6 +18,10 @@ p.add_argument("--idle", action="store_true")
 p.add_argument("--paused", action="store_true")
 p.add_argument("--features", default="search,library,lyrics,wave,volume,like")
 p.add_argument("--log")
+p.add_argument("--old", action="store_true", help="прежняя Lyra: без state.wave, canShuffle, queue.total и видов в подписях")
+p.add_argument("--total", type=int, help="сколько треков назвать в queue.total")
+p.add_argument("--source", default="WAVE")
+p.add_argument("--lines", type=int, default=33, help="сколько строк в тексте песни")
 p.add_argument("--life", type=int, default=3600, help="через сколько секунд выйти самой")
 args = p.parse_args()
 
@@ -90,7 +94,9 @@ class Player:
         self.position = 7000
         self.since = time.time()
         self.volume, self.muted, self.repeat, self.shuffle = 0.8, False, "OFF", False
-        self.source = "WAVE"
+        self.source = args.source
+        # character в Lyra есть всегда: DEFAULT — «не выбран».
+        self.wave = {"activity": None, "mood": "CALM", "character": "DEFAULT", "language": None}
         self.idle = args.idle
 
     def now(self):
@@ -107,14 +113,16 @@ class Player:
     def state(self):
         t = None if self.idle else self.current()
         n = self.index if t is None else int(t["cover"].split("-")[1]) % len(TITLES)
-        return {"event": "state", "track": t, "playing": self.playing and not self.idle, "buffering": False,
+        new = {} if args.old else {"wave": dict(self.wave), "canShuffle": self.source != "WAVE"}
+        return {**new, "event": "state", "track": t, "playing": self.playing and not self.idle, "buffering": False,
                 "positionMs": 0 if self.idle else self.now(), "durationMs": 0 if self.idle else t["durationMs"],
                 "volume": 0 if self.muted else self.volume, "muted": self.muted, "repeat": self.repeat, "shuffle": self.shuffle,
                 "canLike": not args.guest, "source": {"kind": self.source},
                 "colors": {"background": TITLES[n][2], "accent": "#2EE6C5"}, "error": None, "extra": [1, 2]}
 
     def queue_event(self):
-        return {"event": "queue", "index": -1 if self.idle else self.index,
+        new = {} if args.old else {"total": 0 if self.idle else args.total or len(self.queue)}
+        return {**new, "event": "queue", "index": -1 if self.idle else self.index,
                 "items": [] if self.idle else self.queue, "offset": 0}
 
 
@@ -229,6 +237,9 @@ def handle(c, m):
             broadcast(True)
             return
         elif do == "wave":
+            for name in player.wave:
+                if name in m:
+                    player.wave[name] = m[name] or ("DEFAULT" if name == "character" else None)
             player.idle, player.playing, player.source = False, True, "WAVE"
             player.queue = [track(i) for i in (3, 5, 1, 7, 2, 0, 4, 6)]
             player.index = 0
@@ -245,12 +256,18 @@ def handle(c, m):
             kinds = {"SONGS": ["TRACK"], "VIDEOS": ["TRACK"], "ALBUMS": ["ALBUM"], "ARTISTS": ["ARTIST"],
                      "PLAYLISTS": ["PLAYLIST"], "ALL": ["ARTIST", "TRACK", "TRACK", "TRACK", "ALBUM", "PLAYLIST"]}[kind]
             found = [item(kinds[i % len(kinds)], 8 + i) for i in range(12)]
+            if not args.old:  # как Lyra: подпись уже начинается с вида
+                for x in found:
+                    if x["kind"] == "ALBUM":
+                        x["subtitle"] = "Сингл · " + x["subtitle"] + " · 2024"
+                    elif x["kind"] == "PLAYLIST":
+                        x["subtitle"] = "Плейлист · 32 трека"
             return c.send(dict(ok, **c.make_list(found)))
         elif do == "library":
             if args.guest:
                 return c.send(fail("login", "Войдите в аккаунт в Lyra"))
             found = [item("LIKED", 0, "Мне нравится", "148 треков")]
-            found += [item("PLAYLIST", i + 1, name, "%d треков" % (12 + i * 7)) for i, name in
+            found += [item("PLAYLIST", i + 1, name, ("" if args.old else "Плейлист · ") + "%d треков" % (12 + i * 7)) for i, name in
                       enumerate(["Для стройки", "Ночная дорога", "Шахта и фонк", "Спокойное", "Зима 2026"])]
             return c.send(dict(ok, **c.make_list(found)))
         elif do == "open":
@@ -273,7 +290,7 @@ def handle(c, m):
                 return c.send(fail("not_found", "Текста для этой песни нет"))
             if n == 3:
                 return c.send(dict(ok, text="\n".join(LINES * 3)))
-            return c.send(dict(ok, synced=[{"ms": 2000 + i * 5200, "text": t} for i, t in enumerate(LINES * 3)]))
+            return c.send(dict(ok, synced=[{"ms": 2000 + i * 5200, "text": t} for i, t in enumerate((LINES * (args.lines // len(LINES) + 1))[:args.lines])]))
         elif do == "cover":
             return c.send(dict(ok, png=base64.b64encode(cover(m["key"], max(64, min(512, m["size"])))).decode()))
         elif do == "show":

@@ -89,6 +89,8 @@ public final class PlayerScreen extends HvoyaScreen {
         super(Component.literal("Lyra"), parent);
         this.mod = mod;
         this.session = mod.session();
+        // Плеер открылся на поиске: буквы идут в строку, а не в горячие клавиши.
+        this.typing = session.tab == Session.Tab.SEARCH;
         // Плейлисты и «Мне нравится» могли измениться: корень коллекции при новом открытии берём заново.
         if (session.library.size() == 1) session.library.clear();
     }
@@ -137,6 +139,7 @@ public final class PlayerScreen extends HvoyaScreen {
         mouseY = guiY / k;
         hits.clear();
         wheels.clear();
+        volumeArea = null;
         tooltip = null;
         clip = null;
 
@@ -351,12 +354,13 @@ public final class PlayerScreen extends HvoyaScreen {
         Runnable nothing = () -> {
         };
         // Во время волны перемешивание в Lyra не действует.
-        boolean wave = state.source().equals("WAVE");
-        Component shuffle = Component.translatable(wave ? "lyra.shuffle.wave" : "lyra.shuffle");
-        iconButton(Icon.SHUFFLE, cx - 66, y - 6, 12, wave ? 0xFF4A4C56 : state.shuffle() ? ACCENT : GREY, shuffle,
+        boolean can = state.canShuffle();
+        Component shuffle = Component.translatable(can ? "lyra.shuffle"
+                : state.source().equals("WAVE") ? "lyra.shuffle.wave" : "lyra.shuffle.off");
+        iconButton(Icon.SHUFFLE, cx - 66, y - 6, 12, !can ? 0xFF4A4C56 : state.shuffle() ? ACCENT : GREY, shuffle,
                 () -> {
-                    if (wave) toast(shuffle);
-                    else model().shuffle(mod::report);
+                    if (can) model().shuffle(mod::report);
+                    else toast(shuffle);
                 });
         iconButton(Icon.PREVIOUS, cx - 40, y - 8, 16, color, Component.translatable("lyra.previous"),
                 enabled ? () -> mod.command("previous") : nothing);
@@ -421,6 +425,7 @@ public final class PlayerScreen extends HvoyaScreen {
             // Щелчок мимо закрывает меню и больше ничего не делает.
             hits.clear();
             wheels.clear();
+            volumeArea = null;
             clip = null;
             hit(0, 0, w, h, (button, mx, my) -> menu = null);
             gfx.round(x - 1, y - 1, mw + 2, mh + 2, 7, 0xFF33333C);
@@ -739,10 +744,16 @@ public final class PlayerScreen extends HvoyaScreen {
         return true;
     }
 
+    /** Пока набирают поиск, клавиша плеера, назначенная на букву, — это буква; F1–F25 закрывают и тогда. */
+    private boolean closes(int code) {
+        return !(typing && session.tab == Session.Tab.SEARCH)
+                || code >= GLFW.GLFW_KEY_F1 && code <= GLFW.GLFW_KEY_F25;
+    }
+
     //? if >=1.21.11
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (mod.openKey().matches(event)) {
+        if (mod.openKey().matches(event) && closes(event.key())) {
             onClose();
             return true;
         }
@@ -771,7 +782,7 @@ public final class PlayerScreen extends HvoyaScreen {
     //? else
     @Override
     public boolean keyPressed(int key, int scancode, int modifiers) {
-        if (mod.openKey().matches(key, scancode)) {
+        if (mod.openKey().matches(key, scancode) && closes(key)) {
             onClose();
             return true;
         }

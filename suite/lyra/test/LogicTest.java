@@ -22,6 +22,8 @@ public class LogicTest {
         script = args[0];
         tmp = Path.of(args[1]);
         protocol();
+        hostile();
+        added();
         pure();
         normal();
         guest();
@@ -54,6 +56,40 @@ public class LogicTest {
         check(!l.synced() && l.lines().size() == 2 && l.current(5) == -1, "plain");
         check(Protocol.lyrics(new JsonObject()).lines().isEmpty(), "no lyrics");
         check(Protocol.parse(Protocol.hello("abc", "c\"d")).get("client").getAsString().equals("c\"d"), "hello");
+    }
+
+    static void hostile() {
+        State s = Protocol.state(Protocol.parse("{\"positionMs\":1e99999999999,\"durationMs\":1e2147483648,"
+                + "\"track\":{\"durationMs\":" + "9".repeat(400) + "}}"));
+        check(s.positionMs() > 0 && s.durationMs() > 0 && s.track().durationMs() > 0
+                && s.positionMs() + System.currentTimeMillis() > 0, "huge numbers");
+        check(Protocol.number(Protocol.parse("{\"id\":1e2147483648}"), "id", -1) == Long.MAX_VALUE, "huge id");
+        QueueData q = Protocol.queue(Protocol.parse("{\"offset\":2147483647,\"index\":1e18,\"total\":1e30,\"items\":[{}]}"));
+        check(q.offset() >= 0 && q.index() >= -1 && q.offset() + q.items().size() > 0 && q.total() >= q.offset() + 1,
+                "huge queue numbers");
+        byte[] png = {(byte) 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 1, 0, 0, 0, 1, 0, 8};
+        check(Protocol.pngFits(png, 1024), "png fits");
+        check(!Protocol.pngFits(png, 255), "png too big");
+        png[12] = 'C';
+        check(!Protocol.pngFits(png, 1024), "png without IHDR first");
+        check(!Protocol.pngFits(new byte[10], 1024), "png too short");
+    }
+
+    static void added() {
+        State s = Protocol.state(Protocol.parse("{\"source\":{\"kind\":\"WAVE\"}}"));
+        check(!s.canShuffle() && s.wave() == null, "old Lyra, wave");
+        check(Protocol.state(Protocol.parse("{\"source\":{\"kind\":\"ALBUM\"}}")).canShuffle(), "old Lyra, album");
+        s = Protocol.state(Protocol.parse("{\"source\":{\"kind\":\"ALBUM\"},\"canShuffle\":false,"
+                + "\"wave\":{\"activity\":null,\"mood\":\"CALM\",\"character\":\"DEFAULT\",\"language\":null}}"));
+        check(!s.canShuffle(), "canShuffle wins");
+        check(s.wave().equals(new Wave("", "CALM", "", "")), "wave " + s.wave());
+        check(Protocol.state(Protocol.parse("{\"canShuffle\":\"yes\",\"wave\":5}")).wave() == null, "wrong types");
+        check(Protocol.queue(Protocol.parse("{\"items\":[{}]}")).total() == 0, "no total");
+        check(Protocol.queue(Protocol.parse("{\"total\":742,\"offset\":100,\"items\":[{}]}")).total() == 742, "total");
+        check(Protocol.subtitle("Playlist", "Плейлист · 32 трека").equals("Плейлист · 32 трека"), "other language");
+        check(Protocol.subtitle("Альбом", "Сингл · Night Owls · 2024").equals("Сингл · Night Owls · 2024"), "single");
+        check(Protocol.subtitle("Альбом", "Night Owls").equals("Альбом · Night Owls"), "kind added");
+        check(Protocol.subtitle("Исполнитель", "").equals("Исполнитель"), "kind alone");
     }
 
     static void pure() {

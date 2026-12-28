@@ -34,6 +34,7 @@ public final class Scenarios {
             // Один переход почти на всю дальность, для разбора.
             case "farmer-61" -> Farmer.longScenario(game, new int[][] {{0, -50}}, false);
             case "together" -> Together.run(game);
+            case "lyra" -> Lyra.run(game);
             case "hud-restart" -> Hud.restart(game);
             case "upgrade-old" -> Upgrade.old(game);
             case "upgrade-new" -> Upgrade.fresh(game);

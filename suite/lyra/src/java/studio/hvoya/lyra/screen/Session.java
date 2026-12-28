@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import studio.hvoya.lyra.logic.Item;
 import studio.hvoya.lyra.logic.Lyrics;
 import studio.hvoya.lyra.logic.TextLine;
+import studio.hvoya.lyra.logic.Wave;
 
 /** То, что переживает закрытие плеера: вкладка, поиск, открытые списки, тексты. */
 public final class Session {
@@ -76,6 +77,8 @@ public final class Session {
     String queueShown = "";
     final Scroll lyricsScroll = new Scroll();
     final Scroll waveScroll = new Scroll();
+    /** Последние настройки волны, что прислала Lyra: пока они те же, выбор игрока не перетираем. */
+    Wave seenWave;
     private int connection;
 
     /** После переподключения номера списков Lyra недействительны. */

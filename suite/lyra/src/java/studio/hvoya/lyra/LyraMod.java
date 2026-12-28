@@ -174,6 +174,7 @@ public class LyraMod extends HvoyaMod {
     @Override
     protected void tick(Minecraft mc) {
         model.pump();
+        mini.tick(mc);
         textures.trim();
     }
 
@@ -197,8 +198,8 @@ public class LyraMod extends HvoyaMod {
         mini.overScreen(graphics, screen, mouseX, mouseY);
     }
 
-    public boolean mousePressed(double x, double y) {
-        return mini.click(x, y);
+    public boolean mousePressed(double x, double y, int button) {
+        return mini.click(x, y, button);
     }
 
     /** Игра закрывается. */

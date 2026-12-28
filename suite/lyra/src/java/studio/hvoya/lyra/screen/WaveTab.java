@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import studio.hvoya.lyra.Gfx;
 import studio.hvoya.lyra.LyraConfig;
 import studio.hvoya.lyra.logic.Model;
+import studio.hvoya.lyra.logic.Wave;
 
 /** «Моя волна» и её настройки: имена значений — из Lyra. */
 final class WaveTab extends Tab {
@@ -18,6 +19,7 @@ final class WaveTab extends Tab {
     void draw(PlayerScreen s, int x, int y, int w, int h) {
         Gfx gfx = s.gfx;
         LyraConfig config = s.mod.config();
+        follow(s, config);
         gfx.text(Component.translatable("lyra.wave.title").getString(), x + 3, y + 7, Gfx.Type.TITLE,
                 PlayerScreen.WHITE);
         boolean set = !(config.activity + config.mood + config.character + config.language).isEmpty();
@@ -54,6 +56,18 @@ final class WaveTab extends Tab {
                     if (result.ok()) s.toast(Component.translatable("lyra.wave.on"));
                     else s.mod.report(result);
                 }));
+    }
+
+    /** Что выбрано в самой Lyra (state.wave), то и показываем; старая Lyra этого не присылает. */
+    private static void follow(PlayerScreen s, LyraConfig config) {
+        Wave wave = s.model().state().wave();
+        if (wave == null || wave.equals(s.session.seenWave)) return;
+        s.session.seenWave = wave;
+        config.activity = wave.activity();
+        config.mood = wave.mood();
+        config.character = wave.character();
+        config.language = wave.language();
+        s.mod.save();
     }
 
     private static int group(PlayerScreen s, String name, String[] values, String chosen, Consumer<String> set, int x,

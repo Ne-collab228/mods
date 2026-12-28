@@ -32,6 +32,7 @@ SCENARIOS = {
     "sorter-twice": ["sorter"],
     "sorter": ["sorter"], "hud": ["hud", "farmer"], "finder": ["finder"], "farmer": ["farmer"],
     "farmer-more": ["farmer"], "farmer-fields": ["farmer"], "farmer-long": ["farmer"], "together": ["sorter", "hud", "finder", "farmer"],
+    "lyra": ["lyra"],
 }
 
 
@@ -78,6 +79,11 @@ def run(job):
             return row
     os.makedirs(game, exist_ok=True)
     env = dict(os.environ, HVOYA_TEST_TIMEOUT=str(timeout - 30))
+    if scenario == "lyra":
+        # Мод ищет Lyra в своей папке, сценарий сам запускает там поддельную.
+        env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "")
+                                    + f" -Dhvoya.lyra.dir={game}/lyra -Dhvoya.lyra.fake={SUITE}/lyra/test/fake_lyra.py")
+        shutil.rmtree(f"{game}/lyra", ignore_errors=True)
     with open(f"{game}.log", "w") as log:
         code = subprocess.run([PYTHON, f"{SUITE}/tools/play.py", release, loader, "--mods", *jars, "--dir", game,
                                "--test", scenario, "--timeout", str(timeout)], stdout=log, stderr=log, env=env).returncode

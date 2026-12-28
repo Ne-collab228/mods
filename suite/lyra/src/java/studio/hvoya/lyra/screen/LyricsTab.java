@@ -18,6 +18,11 @@ final class LyricsTab extends Tab {
 
     private long heldUntil;
     private String shown = "";
+    /** Переносы строк считаем один раз, а не каждый кадр: текст бывает и на тысячи строк. */
+    private Lyrics wrappedFor;
+    private int wrappedWidth, wrappedUnit, wrappedHeight;
+    private List<String>[] wrapped;
+    private int[] tops;
 
     @Override
     void scrolled() {
@@ -70,16 +75,8 @@ final class LyricsTab extends Tab {
         Session.Scroll scroll = s.session.lyricsScroll;
         int current = lyrics.current(s.model().position());
         int count = lyrics.lines().size();
-        @SuppressWarnings("unchecked")
-        List<String>[] wrapped = new List[count];
-        int[] tops = new int[count];
-        int height = 8;
-        for (int i = 0; i < count; i++) {
-            String line = lyrics.lines().get(i).text();
-            wrapped[i] = s.wrap(line.isBlank() ? (lyrics.synced() ? "· · ·" : " ") : line, w - 14, type);
-            tops[i] = height;
-            height += wrapped[i].size() * LINE + (lyrics.synced() ? GAP : 1);
-        }
+        if (lyrics != wrappedFor || w != wrappedWidth || gfx.unit != wrappedUnit) wrap(s, lyrics, w, type);
+        int height = wrappedHeight;
         boolean fresh = !id.equals(shown);
         // Синхронный текст прокручивается так, чтобы и первая, и последняя строки могли стать по центру.
         int lead = lyrics.synced() ? h / 3 : 0;
@@ -100,7 +97,8 @@ final class LyricsTab extends Tab {
         for (int i = 0; i < count; i++) {
             int top = y + lead + tops[i] - offset;
             int block = wrapped[i].size() * LINE;
-            if (top + block < y || top > y + h) continue;
+            if (top + block < y) continue;
+            if (top > y + h) break;
             boolean over = lyrics.synced() && s.over(x, top - GAP / 2, w - 5, block + GAP);
             if (over) gfx.round(x, top - 2, w - 6, block + 4, 5, PlayerScreen.GLASS);
             int color = !lyrics.synced() ? 0xFFD6D8E0 : i == current ? PlayerScreen.WHITE : over ? 0xFFC0C2CC
@@ -119,5 +117,23 @@ final class LyricsTab extends Tab {
         }
         s.unclip();
         s.scrollbar(x + w - 3, y, h, scroll);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void wrap(PlayerScreen s, Lyrics lyrics, int w, Gfx.Type type) {
+        int count = lyrics.lines().size();
+        wrapped = new List[count];
+        tops = new int[count];
+        int height = 8;
+        for (int i = 0; i < count; i++) {
+            String line = lyrics.lines().get(i).text();
+            wrapped[i] = s.wrap(line.isBlank() ? (lyrics.synced() ? "· · ·" : " ") : line, w - 14, type);
+            tops[i] = height;
+            height += wrapped[i].size() * LINE + (lyrics.synced() ? GAP : 1);
+        }
+        wrappedFor = lyrics;
+        wrappedWidth = w;
+        wrappedUnit = s.gfx.unit;
+        wrappedHeight = height;
     }
 }

@@ -133,5 +133,6 @@
   "lyra.corner.free": "своё",
   "lyra.sample.title": "Название песни",
   "lyra.sample.artist": "Исполнитель",
-  "lyra.shuffle.wave": "Во время волны перемешивание не действует"
+  "lyra.shuffle.wave": "Во время волны перемешивание не действует",
+  "lyra.shuffle.off": "Сейчас перемешивание не действует"
 }

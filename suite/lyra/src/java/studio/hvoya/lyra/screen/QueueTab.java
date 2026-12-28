@@ -29,9 +29,10 @@ final class QueueTab extends Tab {
             return;
         }
         Gfx gfx = s.gfx;
-        int total = queue.offset() + items.size();
-        // Lyra присылает не больше 200 треков вокруг текущего: дальше длина очереди неизвестна.
-        String title = Component.translatable("lyra.queue.title", items.size() < 200 ? total : total + "+").getString();
+        int end = queue.offset() + items.size();
+        // Lyra присылает не больше 200 треков вокруг текущего: без total дальше длина очереди неизвестна.
+        Object total = queue.total() > 0 ? queue.total() : items.size() < 200 ? end : end + "+";
+        String title = Component.translatable("lyra.queue.title", total).getString();
         gfx.text(title, x + 3, y + 6, Gfx.Type.TITLE, PlayerScreen.WHITE);
         String kind = model.state().source();
         if (!kind.equals("OTHER")) {
@@ -106,8 +107,9 @@ final class QueueTab extends Tab {
                     s.model().request("queue.skip", Model.params("index", offset + index, "track", track.id()),
                             s.mod::report);
                 } else if (to != index) {
-                    s.model().request("queue.move",
-                            Model.params("from", offset + index, "to", offset + to, "track", track.id()), s.mod::report);
+                    // to — место трека после перемещения; окно очереди за время перетаскивания могло сдвинуться.
+                    s.model().request("queue.move", Model.params("from", offset + index,
+                            "to", s.model().queue().offset() + to, "track", track.id()), s.mod::report);
                 }
             }
         };
