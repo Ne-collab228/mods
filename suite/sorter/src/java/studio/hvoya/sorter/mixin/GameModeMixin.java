@@ -3,7 +3,10 @@ package studio.hvoya.sorter.mixin;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,14 +20,30 @@ public class GameModeMixin {
     @Inject(method = "useItemOn", at = @At("HEAD"))
     private void hvoyaSorter$block(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
             CallbackInfoReturnable<?> info) {
-        Origin.block(player, hit);
+        Origin.block(player, hand, hit);
     }
 
-    // interactAt есть не во всех версиях, а цель сущности берём из прицела: так подходят любые аргументы.
-    @Inject(method = {"interact", "interactAt"}, at = @At("HEAD"))
-    private void hvoyaSorter$entity(CallbackInfoReturnable<?> info) {
-        Origin.entity();
+    // Цель сущности берём из прицела, а рука нужна, чтобы отличить вторую руку от нового щелчка.
+    // С 26.1 остался один interact, и он принимает место попадания.
+    //? if >=26.1
+    @Inject(method = "interact", at = @At("HEAD"))
+    private void hvoyaSorter$entity(Player player, Entity target, EntityHitResult hit, InteractionHand hand,
+            CallbackInfoReturnable<?> info) {
+        Origin.entity(hand, false);
     }
+    //? else
+    @Inject(method = "interact", at = @At("HEAD"))
+    private void hvoyaSorter$entity(Player player, Entity target, InteractionHand hand,
+            CallbackInfoReturnable<?> info) {
+        Origin.entity(hand, false);
+    }
+
+    @Inject(method = "interactAt", at = @At("HEAD"))
+    private void hvoyaSorter$entityAt(Player player, Entity target, EntityHitResult hit, InteractionHand hand,
+            CallbackInfoReturnable<?> info) {
+        Origin.entity(hand, true);
+    }
+    //? end
 
     @Inject(method = "useItem", at = @At("HEAD"))
     private void hvoyaSorter$item(CallbackInfoReturnable<?> info) {

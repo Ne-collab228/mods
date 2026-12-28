@@ -51,9 +51,48 @@ public class GateTest {
         check(open(g, false, 27, "container.chest", 300), true);
         check(open(g, false, 27, "container.chest", 500), true);
         check(open(g, false, 27, "container.chest", 600), false);
-        g.storage(Source.CHEST, 27, 0); g.storage(Source.CHEST, 27, 1);         // две руки, один щелчок
+        int main = OriginGate.step(false, false), off = OriginGate.step(true, false);
+        g.storage(Source.CHEST, 27, main, 0); g.storage(Source.CHEST, 27, off, 1); // две руки, один щелчок
         check(open(g, false, 27, "container.chest", 100), true);
         check(open(g, false, 27, "container.chest", 200), false);
+        for (long gap : new long[] {0, 1, 9}) {                                  // два щелчка после заминки
+            g.clear();
+            g.storage(Source.CHEST, 27, main, 1000); g.storage(Source.CHEST, 27, main, 1000 + gap);
+            check(open(g, false, 27, "container.chest", 1100), true);
+            check(open(g, false, 27, "container.chest", 1100), true);            // то окно, что видит игрок
+            check(open(g, false, 27, "container.chest", 1100), false);
+        }
+        g.clear();                                                               // обе руки дважды, в один тик
+        g.storage(Source.CHEST, 27, main, 0); g.storage(Source.CHEST, 27, off, 0);
+        g.storage(Source.CHEST, 27, main, 0); g.storage(Source.CHEST, 27, off, 0);
+        check(open(g, false, 27, "container.chest", 100), true);
+        check(open(g, false, 27, "container.chest", 100), true);
+        check(open(g, false, 27, "container.chest", 100), false);
+        g.clear();                                                               // не больше трёх окон
+        for (int i = 0; i < 6; i++) g.storage(Source.CHEST, 27, main, 0);
+        for (int i = 0; i < 3; i++) check(open(g, false, 27, "container.chest", 100), true);
+        check(open(g, false, 27, "container.chest", 100), false);
+        for (String plugin : new String[] {null, "menu.shop"}) {                 // меню сразу после двойного щелчка
+            g.storage(Source.CHEST, 27, main, 0); g.storage(Source.CHEST, 27, main, 0);
+            check(open(g, false, 27, plugin, 100), false);
+            check(open(g, false, 27, "container.chest", 100), false);
+        }
+        g.storage(Source.CHEST, 27, main, 0); g.storage(Source.CHEST, 27, main, 0); g.other(); // команда
+        g.storage(Source.CHEST, 27, off, 0);                                     // вторая рука после другого действия
+        check(open(g, false, 27, "container.chest", 100), true);
+        check(open(g, false, 27, "container.chest", 100), false);
+        // вагонетка: interactAt и interact обеими руками — один щелчок, следующий interactAt — уже второй
+        for (int click = 0; click < 2; click++) {
+            for (boolean offhand : new boolean[] {false, true}) {
+                for (boolean at : new boolean[] {true, false}) {
+                    g.storage(Source.ENTITY, 27, "entity.minecraft.chest_minecart", OriginGate.step(offhand, at), 0);
+                }
+            }
+        }
+        check(open(g, false, 27, "entity.minecraft.chest_minecart", 1), true);
+        check(open(g, false, 27, "entity.minecraft.chest_minecart", 1), true);
+        check(open(g, false, 27, "entity.minecraft.chest_minecart", 1), false);
+        g.clear();
         g.storage(Source.CHEST, 27, 0); g.storage(Source.CHEST, 27, 200);
         check(open(g, false, 27, "container.chest", 300), true); g.other();     // игрок закрыл сундук
         check(open(g, false, 27, "container.chest", 500), false);
@@ -68,7 +107,7 @@ public class GateTest {
         check(g.trusts(m), false);
         // ключи названий из файлов игры: лодка открывает только окно со своим ключом
         java.util.List<String> lines;
-        try { lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of("keys.txt")); }
+        try { lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(a.length > 0 ? a[0] : "keys.txt")); }
         catch (java.io.IOException e) { throw new AssertionError(e); }
         for (String line : lines) {
             String[] parts = line.split(" ");

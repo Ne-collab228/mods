@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.level.block.BarrelBlock;
@@ -107,7 +108,7 @@ public final class Origin {
         }
     }
 
-    public static void block(LocalPlayer player, BlockHitResult hit) {
+    public static void block(LocalPlayer player, InteractionHand hand, BlockHitResult hit) {
         // Присев с вещью в руке, сундук не открывают: применяют вещь, а она может открыть меню сервера.
         if (player.isSecondaryUseActive()
                 && !(player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty())) {
@@ -115,23 +116,28 @@ public final class Origin {
             return;
         }
         BlockState state = player.level().getBlockState(hit.getBlockPos());
+        int call = OriginGate.step(hand == InteractionHand.OFF_HAND, false);
         if (state.getBlock() instanceof ChestBlock) {
             GATE.storage(OriginGate.Source.CHEST,
-                    state.getValue(ChestBlock.TYPE) == ChestType.SINGLE ? 27 : 54, now());
+                    state.getValue(ChestBlock.TYPE) == ChestType.SINGLE ? 27 : 54, call, now());
         } else if (state.getBlock() instanceof BarrelBlock) {
-            GATE.storage(OriginGate.Source.BARREL, 27, now());
+            GATE.storage(OriginGate.Source.BARREL, 27, call, now());
         } else if (state.getBlock() instanceof EnderChestBlock) {
-            GATE.storage(OriginGate.Source.ENDER_CHEST, 27, now());
+            GATE.storage(OriginGate.Source.ENDER_CHEST, 27, call, now());
         } else if (state.getBlock() instanceof ShulkerBoxBlock) {
-            GATE.storage(OriginGate.Source.SHULKER_BOX, 27, now());
+            GATE.storage(OriginGate.Source.SHULKER_BOX, 27, call, now());
         } else {
             GATE.other();
         }
     }
 
-    public static void entity() {
+    /** @param at вызван interactAt, а не interact */
+    public static void entity(InteractionHand hand, boolean at) {
         Entity target = Minecraft.getInstance().hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
-        if (target instanceof ContainerEntity) GATE.storage(OriginGate.Source.ENTITY, 27, title(target), now());
+        if (target instanceof ContainerEntity) {
+            GATE.storage(OriginGate.Source.ENTITY, 27, title(target),
+                    OriginGate.step(hand == InteractionHand.OFF_HAND, at), now());
+        }
         else GATE.other();
     }
 }

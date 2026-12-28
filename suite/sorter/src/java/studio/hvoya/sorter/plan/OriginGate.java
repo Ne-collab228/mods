@@ -29,9 +29,21 @@ public final class OriginGate {
     /** Для вагонетки и лодки: ключ перевода её названия или null, если название дано игроком. */
     private String own;
     private long time;
+    /** Каким по порядку внутри щелчка был прошлый вызов игры. */
+    private int step;
 
     private Object menu;
     private boolean trusted;
+
+    /**
+     * Порядковый номер вызова игры внутри одного щелчка: сначала основная рука, потом вторая, а у сущности
+     * в каждой руке сначала interactAt, потом interact. Номер растёт только в пределах одного щелчка.
+     *
+     * @param at это interactAt
+     */
+    public static int step(boolean offhand, boolean at) {
+        return (offhand ? 2 : 0) + (at ? 0 : 1);
+    }
 
     /**
      * Игрок щёлкнул по хранилищу. С задержкой сети можно успеть щёлкнуть дважды, и сервер откроет два окна
@@ -43,14 +55,26 @@ public final class OriginGate {
         storage(what, size, null, now);
     }
 
+    public void storage(Source what, int size, int call, long now) {
+        storage(what, size, null, call, now);
+    }
+
     /**
      * То же для вагонетки и лодки: название окна — это название самой сущности, а ключи у них разные
      * в разных версиях и у разного дерева, поэтому ключ спрашивают у неё.
      */
     public void storage(Source what, int size, String title, long now) {
+        storage(what, size, title, step(false, false), now);
+    }
+
+    /**
+     * @param call {@link #step} этого вызова. Вызов с номером больше прошлого — тот же щелчок, иначе новый.
+     *             По времени это не различить: после заминки игра разбирает накопленные щелчки за миллисекунды.
+     */
+    public void storage(Source what, int size, String title, int call, long now) {
         if (pending > 0 && what == source && size == slots && Objects.equals(title, own) && now - time <= WINDOW) {
-            // Вторая рука в том же тике — не новый щелчок.
-            if (now - time >= 10) pending = Math.min(pending + 1, MAX_PENDING);
+            // Вторая рука или второй метод того же щелчка — не новый щелчок.
+            if (call <= step) pending = Math.min(pending + 1, MAX_PENDING);
         } else {
             pending = 1;
         }
@@ -58,6 +82,7 @@ public final class OriginGate {
         slots = size;
         own = title;
         time = now;
+        step = call;
     }
 
     /** Любое другое действие: щелчок не по хранилищу, удар, команда, чат, закрытое окно. */
