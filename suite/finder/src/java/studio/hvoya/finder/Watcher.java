@@ -74,6 +74,10 @@ public final class Watcher {
                 || state.getBlock() instanceof ShulkerBoxBlock;
     }
 
+    private static boolean blocked(Level level, BlockPos pos) {
+        return level.getBlockState(pos).getBlock() instanceof ChestBlock && ChestBlock.isChestBlockedAt(level, pos);
+    }
+
     public static void clickBlock(LocalPlayer player, BlockHitResult hit) {
         // Присев с предметом в руке, игрок не открывает блок, а ставит или применяет.
         boolean skips = player.isSecondaryUseActive()
@@ -85,7 +89,10 @@ public final class Watcher {
             return;
         }
         BlockPos pos = hit.getBlockPos().immutable();
-        GATE.click(new Target(level, pos, other(level, pos)), tick);
+        BlockPos second = other(level, pos);
+        // Придавленный сундук сервер не откроет: ждать его окна нельзя, иначе следующий сундук не запомнится.
+        if (blocked(level, pos) || second != null && blocked(level, second)) return;
+        GATE.click(new Target(level, pos, second), tick);
     }
 
     /** Вид контейнера; пустая строка, если это не он; null, если блок неизвестен. */

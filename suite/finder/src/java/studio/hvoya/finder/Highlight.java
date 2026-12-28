@@ -147,11 +147,12 @@ public class Highlight {
                 : Component.translatable(rise > 0 ? "hud.hvoya_finder.above" : "hud.hvoya_finder.below", Math.abs(rise));
         long meters = Math.round(nearest);
         String key = FinderMod.instance().clearKeyName();
+        String format = key == null ? "hud.hvoya_finder.status_nokey" : "hud.hvoya_finder.status";
         // Всё, кроме названия, не сокращается: сначала меряем это, остаток ширины — названию.
-        int rest = draw.textWidth(Component.translatable("hud.hvoya_finder.status", "", arrow, meters, height, key));
+        int rest = draw.textWidth(Component.translatable(format, "", arrow, meters, height, key));
         String name = StatusLine.fit(shown, StatusLine.maxWidth(draw.width()) - rest,
                 text -> draw.textWidth(Component.literal(text)));
-        return Component.translatable("hud.hvoya_finder.status", name, arrow, meters, height, key);
+        return Component.translatable(format, name, arrow, meters, height, key);
     }
 
     void tick(Minecraft client) {

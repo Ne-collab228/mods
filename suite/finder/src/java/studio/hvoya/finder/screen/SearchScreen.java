@@ -15,6 +15,7 @@ import studio.hvoya.finder.Items;
 import studio.hvoya.finder.logic.Chest;
 import studio.hvoya.finder.logic.Memory;
 import studio.hvoya.finder.logic.Search;
+import studio.hvoya.finder.logic.StatusLine;
 
 /** Окно поиска: строка, найденные предметы, по щелчку — подсветка сундуков. */
 public class SearchScreen extends HvoyaScreen {
@@ -141,9 +142,11 @@ public class SearchScreen extends HvoyaScreen {
             int y = TOP + (i - scroll) * ROW;
             if (i == hovered) draw.fill(left, y, left + WIDTH, y + ROW - 2, 0x40FFFFFF);
             draw.item(Items.icon(result.id()), left + 3, y + 3);
-            draw.text(Component.literal(result.name()), left + 24, y + 2, 0xFFFFFFFF);
-            draw.text(details(result), left + 24, y + 12, 0xFFAAAAAA);
             String total = "×" + result.total();
+            // Книга с несколькими зачарованиями длиннее строки и наезжала бы на количество.
+            String name = StatusLine.fit(result.name(), WIDTH - 32 - font.width(total), font::width);
+            draw.text(Component.literal(name), left + 24, y + 2, 0xFFFFFFFF);
+            draw.text(details(result), left + 24, y + 12, 0xFFAAAAAA);
             draw.text(Component.literal(total), left + WIDTH - 4 - font.width(total), y + 7, 0xFFFFFFFF);
         }
         if (note != null) draw.centered(note, width / 2, height - 40, 0xFFFFAA55);

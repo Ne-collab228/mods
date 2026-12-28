@@ -1,6 +1,8 @@
 package studio.hvoya.finder;
 
 import java.nio.file.Path;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,6 +42,9 @@ public class FinderMod extends HvoyaMod {
     private Object keyLevel;
     private String key;
     private int retryAt;
+    /** Память, которую читает поток записи, и для какого мира. */
+    private Future<Memory> loading;
+    private String loadingWorld;
 
     public static FinderMod instance() {
         return instance;
@@ -68,8 +73,9 @@ public class FinderMod extends HvoyaMod {
         Config.save("hvoya_finder", settings);
     }
 
+    /** Название клавиши выключения подсветки; null, если она не назначена. */
     public String clearKeyName() {
-        return clearKey.getTranslatedKeyMessage().getString();
+        return clearKey.isUnbound() ? null : clearKey.getTranslatedKeyMessage().getString();
     }
 
     /** Чем отличается этот мир от других, без измерения; null, если мы нигде. */
@@ -112,10 +118,25 @@ public class FinderMod extends HvoyaMod {
         if (memory != null && memory.world.equals(world)) return memory;
         // Файл пока не читается — не спрашиваем его на каждом кадре.
         if (ticks < retryAt) return null;
-        saver.flush();
-        memory = MemoryFile.load(file(world), world);
+        // Обычно уже прочитано заранее, и ждать нечего.
+        preload(world);
+        memory = null;
+        try {
+            memory = loading.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            System.err.println("[Hvoya Finder] не удалось прочитать память: " + e);
+        }
+        loading = null;
         if (memory == null) retryAt = ticks + 100;
         return memory;
+    }
+
+    private void preload(String world) {
+        if (loading != null && world.equals(loadingWorld)) return;
+        loadingWorld = world;
+        loading = saver.load(file(world), world);
     }
 
     private void save(Memory current) {
@@ -143,6 +164,9 @@ public class FinderMod extends HvoyaMod {
         highlight.tick(client);
         ticks++;
         if (client.level == null || client.player == null) return;
+        // Читаем сразу при входе, чтобы первое обращение не ждало диска.
+        String world = world();
+        if (world != null && ticks >= retryAt && (memory == null || !memory.world.equals(world))) preload(world);
         boolean ready = settle.ready(client.level, client.player.getX(), client.player.getY(), client.player.getZ(), ticks);
         if (!ready) {
             if (memory != null) memory.unsettle();
@@ -173,6 +197,7 @@ public class FinderMod extends HvoyaMod {
         Watcher.reset();
         saver.flush();
         memory = null;
+        loading = null;
         keyLevel = null;
         retryAt = 0;
     }

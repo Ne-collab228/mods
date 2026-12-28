@@ -49,9 +49,16 @@ public final class Items {
         return contents == null ? null : contents.potion().map(holder -> holder.getRegisteredName()).orElse(null);
         //? else
         var tag = stack.getTag();
-        return tag == null || !tag.contains("Potion") ? null : tag.getString("Potion");
+        return tag == null || !tag.contains("Potion") ? null : full(tag.getString("Potion"));
         //? end
     }
+
+    //? if <1.20.5
+    /** В NBT, заданном командой, id бывает без пространства имён. */
+    private static String full(String id) {
+        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
+    }
+    //? end
 
     /** Зачарования, лежащие в книге. */
     private static List<String> enchants(ItemStack stack) {
@@ -67,7 +74,7 @@ public final class Items {
             var stored = tag.getList("StoredEnchantments", 10);
             for (int i = 0; i < stored.size(); i++) {
                 var one = stored.getCompound(i);
-                list.add(one.getString("id") + "=" + one.getInt("lvl"));
+                list.add(full(one.getString("id")) + "=" + one.getInt("lvl"));
             }
         }
         //? end

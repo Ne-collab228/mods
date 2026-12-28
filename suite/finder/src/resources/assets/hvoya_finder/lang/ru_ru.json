@@ -16,6 +16,7 @@
   "screen.hvoya_finder.more": "и ещё %s",
   "label.hvoya_finder.mark": "%s ×%s · %s м",
   "hud.hvoya_finder.status": "%s %s %s м%s [%s ✕]",
+  "hud.hvoya_finder.status_nokey": "%s %s %s м%s",
   "dimension.hvoya_finder.overworld": "Верхний мир",
   "dimension.hvoya_finder.nether": "Незер",
   "dimension.hvoya_finder.end": "Энд",

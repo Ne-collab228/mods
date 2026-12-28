@@ -215,6 +215,21 @@ public class LogicTest {
         check(!first.equals(Places.singleplayer(save, "New World")), "recreated world differs");
         check(Places.singleplayer(dir.resolve("nowhere/x"), "n").equals("n"), "cannot write marker");
 
+        // чтение в потоке записи: после очереди и вместе с тем, что записать не вышло
+        Saver reader = new Saver();
+        Path queued = dir.resolve("queued.json");
+        reader.submit(queued, a.snapshot());
+        check(reader.load(queued, "w").get().chests.size() == a.chests.size(), "load sees queued save");
+        Path blocked = dir.resolve("blocked.json");
+        Files.createDirectory(dir.resolve("blocked.json.lock"));
+        Memory unsaved = new Memory("w");
+        unsaved.put(chest("o", 1, 5, GEM));
+        reader.submit(blocked, unsaved.snapshot());
+        check(reader.load(blocked, "w").get().chests.size() == 1 && !Files.exists(blocked), "failed save is not lost");
+        Files.delete(dir.resolve("blocked.json.lock"));
+        reader.flush();
+        check(MemoryFile.load(blocked, "w").chests.size() == 1, "and written later");
+
         // потолок
         Memory cap = new Memory("w");
         for (int i = 0; i < Memory.MAX_CHESTS; i++) cap.chests.add(chest("o", i, i + 10));
@@ -241,6 +256,10 @@ public class LogicTest {
         check(gate.take(105) == null, "something else in between");
         gate.click("A", 200);
         check(gate.take(200 + Gate.TIMEOUT + 1) == null, "timeout");
+        // ответ на A идёт восемь секунд, игрок за это время щёлкнул по B
+        gate.reset();
+        gate.click("A", 1000); gate.click("B", 1140);
+        check(gate.take(1160) == null && gate.take(1161) == null, "long lag: A not taken for B");
         gate.foreign(400); gate.click("A", 405);
         check(gate.take(410) == null, "entity window may come");
         gate.click("A", 500);
@@ -279,6 +298,9 @@ public class LogicTest {
         check(!snap.chests.get(0).missing, "snapshot is independent");
         saver.flush();
         check(MemoryFile.load(h, "w").chests.size() == Memory.MAX_CHESTS, "flushed");
+        long load = System.nanoTime();
+        saver.load(h, "w").get();
+        load = System.nanoTime() - load;
         long build = 0, query = 0, frame = 0;
         Search index = null;
         for (int i = 0; i < 5; i++) {
@@ -301,8 +323,8 @@ public class LogicTest {
                 if (i >= 10) query = Math.max(query, System.nanoTime() - t);
             }
         }
-        System.out.printf("4000 chests: snapshot+submit %.1f ms, index %.1f ms over frames, longest slice %.1f ms, worst query %.1f ms%n",
-                worstSubmit / 1e6, build / 1e6, frame / 1e6, query / 1e6);
+        System.out.printf("4000 chests: snapshot+submit %.1f ms, background load %.0f ms, index %.1f ms over frames, longest slice %.1f ms, worst query %.1f ms%n",
+                worstSubmit / 1e6, load / 1e6, build / 1e6, frame / 1e6, query / 1e6);
         check(query < 20_000_000, "query fast");
         System.out.println("OK, checks: " + n);
     }
