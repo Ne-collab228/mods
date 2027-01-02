@@ -331,9 +331,9 @@ final class Lyra {
         corner(game, "TOP_RIGHT");
         game.check(mini(game), "мини-плеер на HUD");
         game.screenshot("lyra-hud");
-        game.onClient(c -> c.options.hideGui = true);
+        game.onClient(c -> Game.hideHud(c, true));
         game.check(!mini(game), "F1 прячет мини-плеер");
-        game.onClient(c -> c.options.hideGui = false);
+        game.onClient(c -> Game.hideHud(c, false));
         game.pressCode(292);
         game.check(!mini(game), "F3 прячет мини-плеер");
         game.pressCode(292);
@@ -366,7 +366,7 @@ final class Lyra {
     private static int[] rect(Game game) {
         return game.client(c -> {
             Object shape = call(call(mod(), "mini"), "shape", c, field(config(), "spot"), true);
-            if (c.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+            if (Game.screen(c) instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
                 shape = call(call(mod(), "mini"), "beside", c, screen);
             }
             if (shape == null) return null;
@@ -588,7 +588,7 @@ final class Lyra {
     private static void chat(Game game) {
         corner(game, "TOP_RIGHT");
         game.press("key.chat");
-        game.check(game.await(c -> Scenarios.screenIs(c, "ChatScreen") || c.screen != null, 5), "чат открыт");
+        game.check(game.await(c -> Scenarios.screenIs(c, "ChatScreen") || Game.screen(c) != null, 5), "чат открыт");
         game.waitTicks(10);
         int[] next = button(game, "NEXT");
         mark();
@@ -624,14 +624,14 @@ final class Lyra {
     private static void resources(Game game) {
         open(game);
         game.onClient(c -> c.reloadResourcePacks());
-        game.waitFor("перезагрузка ресурсов", c -> c.getOverlay() == null, 120);
+        game.waitFor("перезагрузка ресурсов", c -> !Game.loading(c), 120);
         game.waitTicks(20);
         File shot = game.screenshot("lyra-reload");
         game.check(game.countColor(shot, 0xF800F8) == 0, "после F3+T нет потерянных текстур");
         for (int scale : new int[] {3, 1, 4, 2}) {
             game.onClient(c -> {
                 c.options.guiScale().set(scale);
-                c.resizeDisplay();
+                Game.resize(c);
             });
             game.waitTicks(10);
             layout(game, "масштаб " + scale);
@@ -665,7 +665,7 @@ final class Lyra {
             c.getLanguageManager().setSelected(code);
             c.reloadResourcePacks();
         });
-        game.waitFor("перезагрузка ресурсов", c -> c.getOverlay() == null, 120);
+        game.waitFor("перезагрузка ресурсов", c -> !Game.loading(c), 120);
         game.waitTicks(10);
     }
 

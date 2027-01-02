@@ -3,13 +3,16 @@ package studio.hvoya.lyra.screen;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 //? if >=1.21.11
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//? end
+//? if >=26.3
+import com.mojang.blaze3d.platform.InputConstants;
 //? end
 import org.lwjgl.glfw.GLFW;
 import studio.hvoya.core.HvoyaScreen;
@@ -106,8 +109,13 @@ public final class PlayerScreen extends HvoyaScreen {
 
     /** Фон свой: без размытия игры. */
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    //? if >=26.1
+    public void extractBackground(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta) {
     }
+    //? else
+    public void renderBackground(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta) {
+    }
+    //? end
 
     @Override
     protected void draw(Draw draw, int mouseX, int mouseY) {
@@ -119,7 +127,14 @@ public final class PlayerScreen extends HvoyaScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int guiX, int guiY, float delta) {
+    //? if >=26.1
+    public void extractRenderState(__GRAPHICS__ graphics, int guiX, int guiY, float delta) {
+        //? if >=26.3
+        textInput();
+        //? end
+    //? else
+    public void render(__GRAPHICS__ graphics, int guiX, int guiY, float delta) {
+    //? end
         model().pump();
         session.follow(model().session());
         var window = Minecraft.getInstance().getWindow();
@@ -750,7 +765,70 @@ public final class PlayerScreen extends HvoyaScreen {
                 || code >= GLFW.GLFW_KEY_F1 && code <= GLFW.GLFW_KEY_F25;
     }
 
-    //? if >=1.21.11
+    //? if >=26.3
+    // Здесь игра на SDL: буквы приходят, только пока включён ввод текста, а коды клавиш другие.
+    private boolean textOn;
+
+    private void textInput() {
+        boolean want = typing && session.tab == Session.Tab.SEARCH;
+        if (want == textOn) return;
+        textOn = want;
+        Minecraft.getInstance().onTextInputFocusChange(this, want);
+    }
+
+    /** Игра выключает ввод текста при смене экрана: вернувшись из настроек, включаем заново. */
+    @Override
+    public void added() {
+        super.added();
+        textOn = false;
+    }
+
+    /** Нажатие, которое сейчас разбирается: HvoyaScreen отдаёт из него только код. */
+    private KeyEvent event;
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        this.event = event;
+        boolean used = super.keyPressed(event);
+        textInput();
+        return used;
+    }
+
+    /** code — уже в счёте GLFW. */
+    @Override
+    protected boolean key(int code) {
+        boolean high = event.key() >= InputConstants.KEY_F13 && event.key() <= InputConstants.KEY_F24;
+        if (mod.openKey().matches(event) && (high || closes(code))) {
+            onClose();
+            return true;
+        }
+        int modifiers = (event.hasControlDownWithQuirk() ? GLFW.GLFW_MOD_CONTROL : 0)
+                | (event.hasShiftDown() ? GLFW.GLFW_MOD_SHIFT : 0);
+        return pressedKey(code, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        return character(event.codepointAsString());
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        boolean used = pressed(event.x(), event.y(), LyraMod.mouseButton(event.button()));
+        textInput();
+        return used;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        return dragged(event.x(), event.y());
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return released(event.x(), event.y());
+    }
+    //? elif >=1.21.11
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (mod.openKey().matches(event) && closes(event.key())) {

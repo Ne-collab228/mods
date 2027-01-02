@@ -3,7 +3,7 @@ package studio.hvoya.lyra;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -63,7 +63,11 @@ public final class MiniPlayer {
         int width = WIDTH;
         int height = height(config) + (withButtons ? BUTTONS : 0);
         Place.Rect rect = resolve(client, spot, width, height, k, screenW, screenH);
+        //? if >=26.2
+        if (client.gui.screen() instanceof ChatScreen && spot.anchor() == Place.Anchor.TOP_RIGHT) {
+        //? else
         if (client.screen instanceof ChatScreen && spot.anchor() == Place.Anchor.TOP_RIGHT) {
+        //? end
             // Открытый чат важнее: ужимаемся в место справа от него.
             int chatRight = ChatComponent.getWidth(client.options.chatWidth().get()) + 12;
             int chatHeight = (int) Math.ceil(ChatComponent.getHeight(client.options.chatHeightFocused().get())
@@ -76,7 +80,11 @@ public final class MiniPlayer {
         }
         // В чате строка ввода внизу остаётся видна, где бы ни стоял плеер.
         int lowest = screenH - 16 - rect.height();
+        //? if >=26.2
+        if (client.gui.screen() instanceof ChatScreen && rect.y() > lowest) {
+        //? else
         if (client.screen instanceof ChatScreen && rect.y() > lowest) {
+        //? end
             rect = new Place.Rect(rect.x(), Math.max(0, lowest), rect.width(), rect.height());
         }
         return new Shape(unit, k, width, height, withButtons, rect);
@@ -171,21 +179,32 @@ public final class MiniPlayer {
         return new Shape(shape.unit(), shape.k(), width, shape.height(), shape.buttons(), rect);
     }
 
-    void hud(GuiGraphics graphics) {
+    void hud(__GRAPHICS__ graphics) {
         Minecraft client = Minecraft.getInstance();
         // Чат и окна с ячейками рисуют плеер сами, поверх себя.
+        //? if >=26.2
+        if (!visible(client) || client.gui.screen() instanceof ChatScreen
+                || client.gui.screen() instanceof AbstractContainerScreen<?>
+                || client.gui.screen() instanceof studio.hvoya.lyra.screen.MiniPositionScreen
+                || client.gui.screen() instanceof studio.hvoya.lyra.screen.PlayerScreen) {
+        //? else
         if (!visible(client) || client.screen instanceof ChatScreen
                 || client.screen instanceof AbstractContainerScreen<?>
                 || client.screen instanceof studio.hvoya.lyra.screen.MiniPositionScreen
                 || client.screen instanceof studio.hvoya.lyra.screen.PlayerScreen) {
+        //? end
             return;
         }
         draw(graphics, shape(client, mod.config().spot, false), -1, -1);
     }
 
-    void overScreen(GuiGraphics graphics, Screen screen, int mouseX, int mouseY) {
+    void overScreen(__GRAPHICS__ graphics, Screen screen, int mouseX, int mouseY) {
         Minecraft client = Minecraft.getInstance();
+        //? if >=26.2
+        if (screen != client.gui.screen() || !visible(client)) return;
+        //? else
         if (screen != client.screen || !visible(client)) return;
+        //? end
         Shape shape;
         if (screen instanceof ChatScreen) shape = shape(client, mod.config().spot, mod.config().buttons);
         else if (screen instanceof AbstractContainerScreen<?> container) shape = beside(client, container);
@@ -199,7 +218,11 @@ public final class MiniPlayer {
 
     /** Закрытый экран не держим: вместе с инвентарём это и игрок, и весь мир. */
     void tick(Minecraft client) {
+        //? if >=26.2
+        if (buttonsOn != null && buttonsOn != client.gui.screen()) {
+        //? else
         if (buttonsOn != null && buttonsOn != client.screen) {
+        //? end
             buttonsOn = null;
             buttons.clear();
         }
@@ -211,7 +234,11 @@ public final class MiniPlayer {
      */
     boolean click(double x, double y, int pressed) {
         Minecraft client = Minecraft.getInstance();
+        //? if >=26.2
+        if (client.gui.screen() == null || client.gui.screen() != buttonsOn || System.nanoTime() - drawnAt > 500_000_000L
+        //? else
         if (client.screen == null || client.screen != buttonsOn || System.nanoTime() - drawnAt > 500_000_000L
+        //? end
                 || !visible(client) || !drawn.contains(x, y)) {
             return false;
         }
@@ -231,7 +258,7 @@ public final class MiniPlayer {
     }
 
     /** Рисует по готовой раскладке; им же пользуется редактор положения. */
-    public void draw(GuiGraphics graphics, Shape shape, int mouseX, int mouseY) {
+    public void draw(__GRAPHICS__ graphics, Shape shape, int mouseX, int mouseY) {
         LyraConfig config = mod.config();
         Model model = mod.model();
         Track track = model.track();

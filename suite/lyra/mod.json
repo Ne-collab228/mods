@@ -3,7 +3,7 @@
   "name": "Hvoya Lyra",
   "main": "studio.hvoya.lyra.LyraMod",
   "version": "1.0.0-beta",
-  "targets": ["1.21.1", "1.21.11"],
+  "targets": ["1.21.1", "1.21.11", "26.3"],
   "descriptionRu": "Пульт музыки Lyra для Windows прямо в игре: плеер, очередь, текст, поиск и мини-плеер на экране.",
   "descriptionEn": "Remote control for the Lyra music app inside the game: player, queue, lyrics, search and an on-screen mini player.",
   "mixins": ["hvoya_lyra.mixins.json"]

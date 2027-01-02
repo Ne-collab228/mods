@@ -1,6 +1,6 @@
 package studio.hvoya.lyra.mixin;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,8 +16,12 @@ import studio.hvoya.core.mixin.ContainerScreenAccessor;
 @Mixin(AbstractContainerScreen.class)
 public abstract class ContainerDrawMixin {
     //? if >=1.21.11
+    //? if >=26.1
+    @Inject(method = "extractCarriedItem", at = @At("HEAD"))
+    //? else
     @Inject(method = "renderCarriedItem", at = @At("HEAD"))
-    private void __MOD_ID__$mini(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    //? end
+    private void __MOD_ID__$mini(__GRAPHICS__ graphics, int mouseX, int mouseY, CallbackInfo ci) {
         LyraMod mod = LyraMod.instance();
         if (mod == null) return;
         graphics.nextStratum();
@@ -27,7 +31,7 @@ public abstract class ContainerDrawMixin {
     // Здесь рисование сдвинуто в угол окна; предмет на курсоре выше по z (232), подсказки ещё выше (400).
     @Inject(method = "render", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderLabels(Lnet/minecraft/client/gui/GuiGraphics;II)V"))
-    private void __MOD_ID__$mini(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void __MOD_ID__$mini(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         LyraMod mod = LyraMod.instance();
         if (mod == null) return;
         ContainerScreenAccessor window = (ContainerScreenAccessor) this;

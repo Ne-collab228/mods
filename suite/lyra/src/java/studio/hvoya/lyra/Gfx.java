@@ -2,7 +2,7 @@ package studio.hvoya.lyra;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 //? if >=1.21.11
@@ -35,7 +35,7 @@ public final class Gfx {
 
     private static final Style[][] STYLES = new Style[Type.values().length][7];
 
-    private final GuiGraphics graphics;
+    private final __GRAPHICS__ graphics;
     private final Textures textures;
     private final Font font = Minecraft.getInstance().font;
     public final int unit;
@@ -43,7 +43,7 @@ public final class Gfx {
     public final float k;
     private float alpha = 1;
 
-    public Gfx(GuiGraphics graphics, Textures textures, int unit) {
+    public Gfx(__GRAPHICS__ graphics, Textures textures, int unit) {
         this.graphics = graphics;
         this.textures = textures;
         this.unit = unit;
@@ -200,7 +200,11 @@ public final class Gfx {
         push();
         // Середина заглавной буквы — на 0,36 размера выше базовой линии, а та на 7 ниже верха строки.
         translate(x, Math.round((centerY - 7 + 0.36f * type.size) * unit) / (float) unit);
+        //? if >=26.1
+        graphics.text(font, component(text, type), 0, 0, color, false);
+        //? else
         graphics.drawString(font, component(text, type), 0, 0, color, false);
+        //? end
         pop();
     }
 

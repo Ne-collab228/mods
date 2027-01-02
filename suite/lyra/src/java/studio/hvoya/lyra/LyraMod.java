@@ -1,7 +1,7 @@
 package studio.hvoya.lyra;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -117,7 +117,11 @@ public class LyraMod extends HvoyaMod {
     public void report(Result result) {
         if (result.ok()) return;
         Component text = problem(result);
+        //? if >=26.2
+        if (Minecraft.getInstance().gui.screen() instanceof PlayerScreen screen) screen.toast(text);
+        //? else
         if (Minecraft.getInstance().screen instanceof PlayerScreen screen) screen.toast(text);
+        //? end
         else say(text);
     }
 
@@ -184,17 +188,21 @@ public class LyraMod extends HvoyaMod {
     }
 
     static boolean hudHidden(Minecraft client) {
+        //? if >=26.2
+        return client.gui.hud.isHidden();
+        //? else
         return client.options.hideGui;
+        //? end
     }
 
     // Вызываются миксинами.
 
-    public void drawHud(GuiGraphics graphics) {
+    public void drawHud(__GRAPHICS__ graphics) {
         model.pump();
         mini.hud(graphics);
     }
 
-    public void drawOverScreen(GuiGraphics graphics, Screen screen, int mouseX, int mouseY) {
+    public void drawOverScreen(__GRAPHICS__ graphics, Screen screen, int mouseX, int mouseY) {
         mini.overScreen(graphics, screen, mouseX, mouseY);
     }
 
@@ -208,4 +216,13 @@ public class LyraMod extends HvoyaMod {
         covers.close();
         textures.clear();
     }
+
+    //? if >=26.3
+    /** С 26.3 кнопки мыши нумерует SDL; здесь — обратно в счёт GLFW: 0 — левая, 1 — правая, 2 — средняя. */
+    public static int mouseButton(int button) {
+        return button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT ? 0
+                : button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT ? 1
+                : button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE ? 2 : button - 1;
+    }
+    //? end
 }

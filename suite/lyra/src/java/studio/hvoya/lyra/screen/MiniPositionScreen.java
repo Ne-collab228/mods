@@ -1,6 +1,6 @@
 package studio.hvoya.lyra.screen;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.__GRAPHICS__;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 //? if >=1.21.11
@@ -26,8 +26,13 @@ public final class MiniPositionScreen extends HvoyaScreen {
 
     /** Без размытия: видно, рядом с чем ставишь. */
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    //? if >=26.1
+    public void extractBackground(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta) {
     }
+    //? else
+    public void renderBackground(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta) {
+    }
+    //? end
 
     private MiniPlayer.Shape shape() {
         MiniPlayer.Shape shape = mod.mini().shape(minecraft, mod.config().spot, false);
@@ -36,8 +41,13 @@ public final class MiniPositionScreen extends HvoyaScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    //? if >=26.1
+    public void extractRenderState(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    //? else
+    public void render(__GRAPHICS__ graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
+    //? end
         MiniPlayer.Shape shape = shape();
         mod.mini().draw(graphics, shape, -1, -1);
     }
@@ -91,7 +101,11 @@ public final class MiniPositionScreen extends HvoyaScreen {
     //? if >=1.21.11
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        //? if >=26.3
+        return pressed(event.x(), event.y(), LyraMod.mouseButton(event.button())) || super.mouseClicked(event, doubled);
+        //? else
         return pressed(event.x(), event.y(), event.button()) || super.mouseClicked(event, doubled);
+        //? end
     }
 
     @Override

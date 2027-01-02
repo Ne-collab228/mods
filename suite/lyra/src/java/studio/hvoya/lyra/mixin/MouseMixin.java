@@ -19,7 +19,11 @@ public abstract class MouseMixin {
     //? if >=1.21.11
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void __MOD_ID__$click(long window, net.minecraft.client.input.MouseButtonInfo info, int action, CallbackInfo ci) {
+        //? if >=26.3
+        int button = LyraMod.mouseButton(info.button());
+        //? else
         int button = info.button();
+        //? end
     //? else
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
     private void __MOD_ID__$click(long window, int button, int action, int modifiers, CallbackInfo ci) {
