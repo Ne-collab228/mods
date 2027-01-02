@@ -1,3 +1,4 @@
+//? if <26.1
 package studio.hvoya.selftest.scenario;
 
 import java.io.File;
@@ -439,3 +440,4 @@ final class Finder {
         game.press("key.hvoya_finder.clear");
     }
 }
+//? end

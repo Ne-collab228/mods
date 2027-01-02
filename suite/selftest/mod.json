@@ -3,7 +3,7 @@
   "name": "Hvoya Selftest",
   "main": "studio.hvoya.selftest.SelfTestMod",
   "version": "1.0.0",
-  "maxMinecraft": "1.21.11",
+  "maxMinecraft": "26.3",
   "descriptionRu": "Проверка модов Hvoya в настоящей игре. Игрокам не нужна.",
   "descriptionEn": "In-game tests for Hvoya mods. Not for players.",
   "mixins": ["hvoya_selftest.mixins.json"]

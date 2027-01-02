@@ -1,3 +1,4 @@
+//? if <26.1
 package studio.hvoya.selftest.scenario;
 
 import net.minecraft.core.BlockPos;
@@ -830,3 +831,4 @@ final class Farmer {
         toggle(game);
     }
 }
+//? end

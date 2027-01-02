@@ -18,7 +18,7 @@ public class SelfTestMod extends HvoyaMod {
         if (scenario.isEmpty()) return;
         if (game == null) {
             // Ждём конца загрузки: первым может быть не только главное меню.
-            if (client.getOverlay() != null || client.screen == null) return;
+            if (Compat.loading(client) || Compat.screen(client) == null) return;
             game = new Game(client, scenario);
             game.launch();
         }

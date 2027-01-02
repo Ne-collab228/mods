@@ -16,7 +16,7 @@ public final class ContainerViewInfo {
     public void hover(boolean player, int index) {
         double[] at = game.client(c -> {
             var view = SelfTestMod.view();
-            if (!(c.screen instanceof AbstractContainerScreen<?> screen) || view == null || view.screen() != screen) {
+            if (!(Compat.screen(c) instanceof AbstractContainerScreen<?> screen) || view == null || view.screen() != screen) {
                 throw new AssertionError("окно с ячейками не открыто");
             }
             for (Slot slot : screen.getMenu().slots) {

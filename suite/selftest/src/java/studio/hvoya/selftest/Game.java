@@ -20,11 +20,12 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
@@ -223,13 +224,13 @@ public final class Game {
     }
 
     private static String describe(Minecraft c) {
-        if (c.screen == null) return "мир без окон";
-        return c.screen.getClass().getName() + " «" + c.screen.getTitle().getString() + "», виджеты "
+        if (screen(c) == null) return "мир без окон";
+        return screen(c).getClass().getName() + " «" + screen(c).getTitle().getString() + "», виджеты "
                 + widgets(c).stream().map(w -> w.getMessage().getString()).toList();
     }
 
     public void waitNoScreen() {
-        waitFor("окно закрылось", c -> c.screen == null, 30);
+        waitFor("окно закрылось", c -> screen(c) == null, 30);
         waitTicks(2);
     }
 
@@ -298,15 +299,19 @@ public final class Game {
             onClient(c -> KeyMapping.click(bound));
             waitTicks(3);
         } else {
-            pressCode(bound.getValue());
+            pressGame(bound.getValue());
         }
     }
 
     /** Нажатие клавиши по коду GLFW: проходит через обычную обработку клавиатуры. */
     public void pressCode(int code) {
-        int scancode = GLFW.glfwGetKeyScancode(code);
-        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_PRESS));
-        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_RELEASE));
+        pressGame(Compat.gameKey(code));
+    }
+
+    /** То же по коду клавиши игры. */
+    private void pressGame(int code) {
+        onClient(c -> Compat.key(c, code, GLFW.GLFW_PRESS));
+        onClient(c -> Compat.key(c, code, GLFW.GLFW_RELEASE));
         waitTicks(3);
     }
 
@@ -314,11 +319,10 @@ public final class Game {
     public void type(String text) {
         TextSpy.typed = "";
         for (char letter : text.toCharArray()) {
-            int code = Character.toUpperCase(letter);
-            int scancode = GLFW.glfwGetKeyScancode(code);
-            onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_PRESS));
+            int code = Compat.gameKey(Character.toUpperCase(letter));
+            onClient(c -> Compat.key(c, code, GLFW.GLFW_PRESS));
             onClient(c -> Compat.type(c, letter));
-            onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_RELEASE));
+            onClient(c -> Compat.key(c, code, GLFW.GLFW_RELEASE));
             waitTicks(2);
         }
     }
@@ -367,13 +371,12 @@ public final class Game {
     public void holdWithRepeats(String name, int repeats) {
         String saved = client(c -> need(c, name).saveString());
         int code = InputConstants.getKey(saved).getValue();
-        int scancode = GLFW.glfwGetKeyScancode(code);
-        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_PRESS));
+        onClient(c -> Compat.key(c, code, GLFW.GLFW_PRESS));
         for (int i = 0; i < repeats; i++) {
             waitTick();
-            onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_REPEAT));
+            onClient(c -> Compat.key(c, code, GLFW.GLFW_REPEAT));
         }
-        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_RELEASE));
+        onClient(c -> Compat.key(c, code, GLFW.GLFW_RELEASE));
         waitTicks(3);
     }
 
@@ -397,20 +400,21 @@ public final class Game {
         waitTicks(10);
     }
 
-    /** Нажать и отпустить клавишу мира (движение): без ожидания после. */
+    /** Нажать и отпустить клавишу мира (движение): без ожидания после. code — из GLFW. */
     public void tap(int code) {
-        int scancode = GLFW.glfwGetKeyScancode(code);
-        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_PRESS));
+        hold(code);
         waitTick();
-        onClient(c -> Compat.key(c, code, scancode, GLFW.GLFW_RELEASE));
+        release(code);
     }
 
     public void hold(int code) {
-        onClient(c -> Compat.key(c, code, GLFW.glfwGetKeyScancode(code), GLFW.GLFW_PRESS));
+        int key = Compat.gameKey(code);
+        onClient(c -> Compat.key(c, key, GLFW.GLFW_PRESS));
     }
 
     public void release(int code) {
-        onClient(c -> Compat.key(c, code, GLFW.glfwGetKeyScancode(code), GLFW.GLFW_RELEASE));
+        int key = Compat.gameKey(code);
+        onClient(c -> Compat.key(c, key, GLFW.GLFW_RELEASE));
     }
 
     public void attack() {
@@ -443,7 +447,7 @@ public final class Game {
     /** Все видимые виджеты открытого экрана, включая вложенные. */
     public static List<AbstractWidget> widgets(Minecraft c) {
         List<AbstractWidget> result = new ArrayList<>();
-        if (c.screen != null) collect(c.screen, result, 0);
+        if (screen(c) != null) collect(screen(c), result, 0);
         return result;
     }
 
@@ -525,7 +529,7 @@ public final class Game {
         List<String> missing = new ArrayList<>();
         for (Component text : texts) {
             if (text.getContents() instanceof TranslatableContents t && t.getKey().contains(containing)
-                    && !I18n.exists(t.getKey()) && !missing.contains(t.getKey())) {
+                    && !Language.getInstance().has(t.getKey()) && !missing.contains(t.getKey())) {
                 missing.add(t.getKey());
             }
         }
@@ -622,8 +626,25 @@ public final class Game {
 
     // ---- окна игры
 
+    public static Screen screen(Minecraft c) {
+        return Compat.screen(c);
+    }
+
+    public static boolean loading(Minecraft c) {
+        return Compat.loading(c);
+    }
+
+    /** Пересчитать размеры после смены масштаба. */
+    public static void resize(Minecraft c) {
+        Compat.resize(c);
+    }
+
+    public static void hideHud(Minecraft c, boolean hidden) {
+        Compat.hideHud(c, hidden);
+    }
+
     public void closeScreen() {
-        for (int i = 0; i < 4 && client(c -> c.screen != null && c.level != null); i++) pressCode(ESCAPE);
+        for (int i = 0; i < 4 && client(c -> screen(c) != null && c.level != null); i++) pressCode(ESCAPE);
     }
 
     public ContainerViewInfo container() {
@@ -631,22 +652,22 @@ public final class Game {
     }
 
     public void waitContainer() {
-        waitFor("окно с ячейками", c -> c.screen instanceof AbstractContainerScreen<?>, 20);
+        waitFor("окно с ячейками", c -> screen(c) instanceof AbstractContainerScreen<?>, 20);
         waitTicks(10);
     }
 
     /** Новый мир через обычные окна: творческий (значит, с командами) и плоский. */
     public void createWorld() {
         step("создание мира");
-        if (!client(c -> c.screen instanceof TitleScreen)) onClient(c -> c.setScreen(new TitleScreen()));
+        if (!client(c -> screen(c) instanceof TitleScreen)) onClient(c -> Compat.setScreen(c, new TitleScreen()));
         waitTicks(5);
         clickButton("menu.singleplayer");
         // Без единого мира игра сама переходит к созданию, иначе показывает список.
-        if (!await(c -> c.screen instanceof CreateWorldScreen, 5)) {
-            waitFor("список миров", c -> c.screen instanceof SelectWorldScreen, 20);
+        if (!await(c -> screen(c) instanceof CreateWorldScreen, 5)) {
+            waitFor("список миров", c -> screen(c) instanceof SelectWorldScreen, 20);
             clickButton("selectWorld.create");
         }
-        waitFor("создание мира", c -> c.screen instanceof CreateWorldScreen, 60);
+        waitFor("создание мира", c -> screen(c) instanceof CreateWorldScreen, 60);
         waitTicks(5);
         cycle("selectWorld.gameMode", "selectWorld.gameMode.creative");
         clickButton("createWorld.tab.world.title");
@@ -657,7 +678,7 @@ public final class Game {
     }
 
     private void waitForWorld() {
-        waitFor("мир загрузился", c -> c.player != null && c.level != null && c.screen == null && c.getOverlay() == null, 150);
+        waitFor("мир загрузился", c -> c.player != null && c.level != null && screen(c) == null && !loading(c), 150);
         waitTicks(20);
     }
 
@@ -672,9 +693,9 @@ public final class Game {
     public void leaveWorld() {
         closeScreen();
         pressCode(ESCAPE);
-        waitFor("меню паузы", c -> c.screen instanceof PauseScreen, 10);
+        waitFor("меню паузы", c -> screen(c) instanceof PauseScreen, 10);
         clickButton("menu.returnToMenu");
-        waitFor("главное меню", c -> c.screen instanceof TitleScreen && c.level == null, 90);
+        waitFor("главное меню", c -> screen(c) instanceof TitleScreen && c.level == null, 90);
         waitTicks(10);
     }
 
@@ -687,11 +708,11 @@ public final class Game {
     /** То же, но без паузы после загрузки. */
     public void enterWorldNow() {
         clickButton("menu.singleplayer");
-        waitFor("список миров", c -> c.screen instanceof SelectWorldScreen, 20);
+        waitFor("список миров", c -> screen(c) instanceof SelectWorldScreen, 20);
         waitTicks(20);
         // Где именно строка списка, в разных версиях по-разному: щёлкаем сверху вниз, пока «Играть» не оживёт.
         for (int y = 40; y < 200; y += 12) {
-            if (!client(c -> c.screen instanceof SelectWorldScreen)) break;
+            if (!client(c -> screen(c) instanceof SelectWorldScreen)) break;
             AbstractWidget play = find("selectWorld.select");
             if (play != null && client(c -> play.active)) {
                 click(play);
@@ -699,6 +720,6 @@ public final class Game {
             }
             click(client(c -> c.getWindow().getGuiScaledWidth()) / 2.0, y);
         }
-        waitFor("мир загрузился", c -> c.player != null && c.level != null && c.screen == null && c.getOverlay() == null, 150);
+        waitFor("мир загрузился", c -> c.player != null && c.level != null && screen(c) == null && !loading(c), 150);
     }
 }

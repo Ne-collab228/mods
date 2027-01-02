@@ -1,3 +1,4 @@
+//? if <26.1
 package studio.hvoya.selftest.scenario;
 
 import java.io.IOException;
@@ -229,3 +230,4 @@ final class Together {
         game.press("key.hvoya_farmer.toggle");
     }
 }
+//? end

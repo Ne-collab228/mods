@@ -1,3 +1,4 @@
+//? if <26.1
 package studio.hvoya.selftest.scenario;
 
 import java.util.Arrays;
@@ -471,3 +472,4 @@ final class Hud {
         game.check(has(game.drawn(), "XYZ 0 100 0"), "клавиша скрытия возвращает HUD");
     }
 }
+//? end

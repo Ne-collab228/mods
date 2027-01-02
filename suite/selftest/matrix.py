@@ -11,7 +11,8 @@
   2. Остальные основные цели 1.x: --versions 1.20.4,1.20.6,1.21.1,1.21.3,1.21.4,1.21.5,1.21.8,1.21.10
   3. Выпуски с общим jar (только together): --versions 1.20.2,1.20.3,1.20.5,1.21,1.21.2,1.21.6,1.21.7,1.21.9
      --scenarios together
-  4. 26.x (Sorter и Finder): сначала перенести selftest (maxMinecraft в mod.json и блоки //? в Compat).
+  4. 26.x: selftest перенесён до 26.3 (sorter, lyra, menu); сценариев HUD, Finder, Farmer и together там нет,
+     26.4 selftest не собирается (maxMinecraft в mod.json).
 Переход с выпущенной Farmer 1.1.1-beta проверяет selftest/upgrade.py.
 
 Jar берутся из build/jars и сразу копируются в <out>/jars: пересборка во время прогона не мешает.
@@ -129,7 +130,7 @@ def main():
         with open(a.list, encoding="utf-8") as f:
             runs = [line.split() for line in f if line.strip() and not line.startswith("#")]
     else:
-        # Для 26.x selftest ещё не перенесён (maxMinecraft 1.21.11), в --releases они не входят.
+        # На 26.x перенесены не все сценарии, в --releases эти версии не входят.
         versions = a.versions.split(",") if a.versions else [
             v for t in targets() if t["mc"].startswith("1.") for v in t["minecraft"]] if a.releases else []
         if not versions:

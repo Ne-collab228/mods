@@ -57,12 +57,12 @@ final class Menu {
             default -> {
                 // У Finder настройки открываются шестерёнкой из окна поиска.
                 game.press("key.hvoya_finder.search");
-                game.waitFor("окно поиска", c -> c.screen != null, 15);
+                game.waitFor("окно поиска", c -> Game.screen(c) != null, 15);
                 game.screenshot("menu-finder-search");
                 game.click(game.literal("⚙").get(0));
             }
         }
-        boolean opened = game.await(c -> c.screen != null && Game.isKey(c.screen.getTitle(), screen), 15);
+        boolean opened = game.await(c -> Game.screen(c) != null && Game.isKey(Game.screen(c).getTitle(), screen), 15);
         game.check(opened, mod + ": окно настроек открылось");
         if (!opened) return;
 
@@ -89,7 +89,7 @@ final class Menu {
             game.check(game.client(c -> Scenarios.screenIs(c, "SearchScreen")), "finder: «Готово» вернуло в поиск");
             game.closeScreen();
         }
-        game.check(game.client(c -> c.screen == null), mod + ": «Готово» закрыло настройки");
+        game.check(game.client(c -> Game.screen(c) == null), mod + ": «Готово» закрыло настройки");
     }
 
     private static String page(Game game) {

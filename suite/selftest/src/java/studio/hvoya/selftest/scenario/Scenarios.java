@@ -17,13 +17,14 @@ public final class Scenarios {
                 c.getLanguageManager().setSelected("ru_ru");
                 c.reloadResourcePacks();
             });
-            game.waitFor("перезагрузка ресурсов", c -> c.getOverlay() == null, 120);
+            game.waitFor("перезагрузка ресурсов", c -> !Game.loading(c), 120);
         }
         game.onClient(c -> c.options.pauseOnLostFocus = false);
         switch (name) {
             case "menu" -> Menu.run(game);
             case "sorter" -> Sorter.run(game);
             case "sorter-twice" -> Sorter.twiceAgain(game);
+            //? if <26.1
             case "hud" -> Hud.run(game);
             case "finder" -> Finder.run(game);
             case "farmer" -> Farmer.run(game);
@@ -34,10 +35,11 @@ public final class Scenarios {
             // Один переход почти на всю дальность, для разбора.
             case "farmer-61" -> Farmer.longScenario(game, new int[][] {{0, -50}}, false);
             case "together" -> Together.run(game);
-            case "lyra" -> Lyra.run(game);
             case "hud-restart" -> Hud.restart(game);
             case "upgrade-old" -> Upgrade.old(game);
             case "upgrade-new" -> Upgrade.fresh(game);
+            //? end
+            case "lyra" -> Lyra.run(game);
             default -> game.check(false, "неизвестный сценарий: " + name);
         }
     }
@@ -77,6 +79,6 @@ public final class Scenarios {
     }
 
     static boolean screenIs(Minecraft c, String simpleName) {
-        return c.screen != null && c.screen.getClass().getName().endsWith("." + simpleName);
+        return Game.screen(c) != null && Game.screen(c).getClass().getName().endsWith("." + simpleName);
     }
 }

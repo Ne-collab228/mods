@@ -36,6 +36,7 @@ final class Sorter {
         game.part("двойной сундук", () -> storage(game, "chest[facing=north,type=left]", "chest[facing=north,type=right]", 54));
         game.part("бочка", () -> storage(game, "barrel[facing=north]", null, 27));
         game.part("шалкер", () -> storage(game, "shulker_box", null, 27));
+        game.part("эндер-сундук", () -> enderChest(game));
         game.part("два щелчка по сундуку", () -> twice(game));
         game.part("два щелчка в один тик", () -> atOnce(game));
         game.part("лодка с сундуком", () -> vehicle(game));
@@ -273,6 +274,25 @@ final class Sorter {
         game.closeScreen();
     }
 
+    /** Содержимое эндер-сундука лежит у игрока, а не в блоке. */
+    private static void enderChest(Game game) {
+        place(game, "ender_chest[facing=north]");
+        messInventory(game);
+        Object[][] things = {{0, net.minecraft.world.item.Items.COBBLESTONE, 10}, {5, net.minecraft.world.item.Items.DIAMOND, 5},
+                {13, net.minecraft.world.item.Items.APPLE, 1}, {20, net.minecraft.world.item.Items.COBBLESTONE, 60}};
+        game.onServer(server -> {
+            var ender = Game.player(server).getEnderChestInventory();
+            ender.clearContent();
+            for (Object[] thing : things) {
+                ender.setItem((Integer) thing[0],
+                        new net.minecraft.world.item.ItemStack((Item) thing[1], (Integer) thing[2]));
+            }
+        });
+        open(game);
+        game.check(buttons(game, "⇅").size() == 2, "эндер-сундук: кнопки мода есть");
+        sortOpened(game, "эндер-сундук");
+    }
+
     private static void twice(Game game) {
         twice(game, "два щелчка подряд");
     }
@@ -337,8 +357,8 @@ final class Sorter {
                     all.append(' ').append(name).append('=')
                             .append(name.equals("menu") && value != null ? Integer.toHexString(value.hashCode()) : value);
                 }
-                return all + " окно " + (c.screen == null ? "нет"
-                        : c.screen.getClass().getSimpleName() + " " + c.player.containerMenu.containerId);
+                return all + " окно " + (Game.screen(c) == null ? "нет"
+                        : Game.screen(c).getClass().getSimpleName() + " " + c.player.containerMenu.containerId);
             } catch (ReflectiveOperationException e) {
                 return "0 pending=? не прочитать: " + e;
             }
@@ -349,7 +369,7 @@ final class Sorter {
     private static void sortOpened(Game game, String name) {
         var inventory = Items.inventory(game);
         Map<String, Integer> before = Items.totals(inventory, Items.opened(game));
-        String title = game.client(c -> c.screen.getTitle().getContents()
+        String title = game.client(c -> Game.screen(c).getTitle().getContents()
                 instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "просто текст");
         game.check(!buttons(game, "⇅").isEmpty(), name + ": кнопки мода есть (заголовок окна " + title + ")");
         game.container().hover(false, 0);

@@ -1,3 +1,4 @@
+//? if <26.1
 package studio.hvoya.selftest.scenario;
 
 import java.io.IOException;
@@ -152,3 +153,4 @@ final class Upgrade {
         game.screenshot("upgrade-planted");
     }
 }
+//? end
