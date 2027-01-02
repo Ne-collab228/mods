@@ -93,6 +93,15 @@
           "loader": "fabric",
           "file": "jars/hvoya-sorter-1.0.0+1.20.1-fabric.jar",
           "sha1": "942581b3cf62dc28175156bf32c41c0a6adffa94"
+        },
+        {
+          "version": "1.0.0",
+          "minecraft": [
+            "26.3"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-sorter-1.0.0+26.3-fabric.jar",
+          "sha1": "82dde6856d94def184e75ea963a6299277f39dd2"
         }
       ]
     },
@@ -195,6 +204,15 @@
           "loader": "fabric",
           "file": "jars/hvoya-lyra-1.0.0-beta+1.21.1-fabric.jar",
           "sha1": "a0da6fd1172bbcffba3e2a89dfcead6e93b8d8ea"
+        },
+        {
+          "version": "1.0.0-beta",
+          "minecraft": [
+            "26.3"
+          ],
+          "loader": "fabric",
+          "file": "jars/hvoya-lyra-1.0.0-beta+26.3-fabric.jar",
+          "sha1": "74e880c645def834ebefea1234b04915620e3c15"
         }
       ]
     },
